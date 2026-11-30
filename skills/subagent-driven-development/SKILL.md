@@ -142,8 +142,9 @@ round in the matching file names.
 Every value is defined once, in the notes under its prompt block, which
 also say how it varies by round. This file names only where you get it:
 `PRE_EXISTING` from the ledger's Pre-existing entries, `INTRODUCED` from
-the BASE checks, `CONTEXT` and `EXTRA_CONSTRAINTS` from what you know
-across tasks and the plan's Global Constraints, `TRAILER` from your own
+the BASE checks of the first full run, `CONTEXT` from what you know
+across tasks, `EXTRA_CONSTRAINTS` from the spec's constraints that bind
+the task and are not in the brief, `TRAILER` from your own
 session attribution, `AMENDMENT` from Plan Amendments.
 
 ## Dispatching an Implementer
@@ -211,8 +212,7 @@ still imports the main checkout's code.
 ## Task Review
 
 Fill [task-reviewer-prompt.md](task-reviewer-prompt.md) from its notes.
-`EXTRA_CONSTRAINTS` come from the plan's Global Constraints that the
-brief lacks. The template carries the process rules.
+The template carries the process rules.
 
 - Do not ask the reviewer to re-run tests the implementer ran, and add no
   open-ended directives ("check all uses") without a task-specific reason.
@@ -285,13 +285,11 @@ A re-review is a fresh dispatch of the same reviewer template; it never
 resumes the reviewer that prescribed the fixes, or it would certify its own
 prescription. For a re-review:
 
-- `REVIEW_FILE_PREV` is the previous round's review file, which keeps the
-  template's re-review block; `N` is the round number the notes define.
+- `REVIEW_FILE_PREV`, `N` and `FIX_REPORT_FILE` follow the notes.
 - The primary diff is `bash scripts/review-package PREV_HEAD HEAD`, where
   PREV_HEAD is HEAD when the previous review was dispatched, with its
   range; `FULL_DIFF_FILE` is a fresh `bash scripts/review-package BASE
-  HEAD`, with `BASE_SHA` and `HEAD_SHA` as its range. `FIX_REPORT_FILE` is
-  that round's fix report.
+  HEAD`, with `BASE_SHA` and `HEAD_SHA` as its range.
 - The final reviewer's `CHANGED_FILES` and `SUITE_SHA` follow the notes
   in code-reviewer.md.
 

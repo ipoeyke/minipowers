@@ -267,11 +267,12 @@ Subagent (general-purpose):
 - `REVIEW_FILE_PREV`: empty on the first review; on a re-review, the
   previous round's review file. When set, the re-review
   block is kept and also uses `N` (the fix round just completed),
-  `FIX_REPORT_FILE`, `FULL_DIFF_FILE` (the whole branch diff),
+  `FIX_REPORT_FILE` (the fixer's `REPORT_FILE` for the round under
+  review), `FULL_DIFF_FILE` (the whole branch diff),
   `BASE_SHA` and `HEAD_SHA` (its range), and `SUITE_SHA` (the commit of the
   latest full run, where the suite output was taken).
-- `INTRODUCED`: first review only; the failures the BASE check marked
-  `introduced`, or "none".
+- `INTRODUCED`: first review only; the failures in the first full run
+  that the BASE check marked `introduced`, or "none".
 - `UPHELD_REBUTTALS`: empty, or one line per rebuttal the controller
   upheld: the finding title and why it was upheld.
 
