@@ -98,10 +98,18 @@ assert_contains shell_syntax_preserved "A B
 ### exit 0" "$rawc"
 
 bash "$SCRIPTS/run-suite" >/dev/null 2>&1
-assert_status no_arguments_exits_2 2 "$?"
+noargs=$?
 bash "$SCRIPTS/run-suite" "$raw" >/dev/null 2>&1
-assert_status raw_without_command_exits_2 2 "$?"
+rawonly=$?
+assert_status usage_exits_2 "2 2" "$noargs $rawonly"
 bash "$SCRIPTS/run-suite" "$PWD/missing-dir/raw.txt" true >/dev/null 2>&1
 assert_status missing_raw_directory_exits_2 2 "$?"
+
+mkdir -p sub/logs
+(cd sub && bash "$SCRIPTS/run-suite" logs/out.txt true >/dev/null 2>&1)
+subrc=$?
+relok=no
+if [ -f sub/logs/out.txt ] && [ ! -e logs ]; then relok=yes; fi
+assert_status relative_raw_out_from_subdirectory "0 yes" "$subrc $relok"
 
 finish
