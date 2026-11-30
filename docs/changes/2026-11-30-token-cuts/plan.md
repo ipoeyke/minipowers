@@ -518,3 +518,5 @@ own. Verified by the stale-name grep in Proof and by reading.
 **Run:** the stale-name grep in Proof.
 
 ## Amendments
+
+- Task 3: `render-prompt` also exits 3, naming the line, when a prompt line's whitespace-trimmed form starts with `[if `, `[else `, `[end `, `[heavy] ` or `[light] ` but the line is not a valid column-0 marker or tier line, and only whole marker lines count as a use of their NAME. Why: an indented or malformed marker otherwise renders both branches and the marker text with exit 0, and the templates nest markers under list items. Ruling: the human approved the fix during the Task 3 review.
