@@ -1,36 +1,46 @@
 # Implementer Subagent Prompt Template
 
 One dispatch per plan task (heavy tier) or one for the whole plan (light
-tier). Fill the placeholders; the tier-specific values are listed after
-the template.
+tier). Render it with `bash scripts/render-prompt` from a values file; the
+`[heavy]` and `[light]` lines are kept for the matching `TIER` value only.
 
 ```
 Subagent (general-purpose):
   description: "Implement: [task or spec summary]"
   model: [MODEL - REQUIRED: per the calling skill's Model Selection]
   prompt: |
-    You are implementing [WHAT].
+    [heavy] You are implementing [TASK].
+    [light] You are implementing the plan at [PLAN_PATH], every task in order.
 
     ## Brief
 
     Read [BRIEF_FILE] first. It is your requirements, with the exact values
-    to use verbatim. [BRIEF_NOTE]
+    to use verbatim.
+    [heavy] It holds the task's full text from the plan.
+    [light] Work the tasks in order; each task's requirements and tests apply as written.
 
     ## Context
 
-    [Where this fits; interfaces and decisions from earlier work that the
-    brief cannot know; resolutions of ambiguities the controller noticed]
+    [CONTEXT]
+
+    [if AMENDMENT]
+    ## Plan Amendment
+
+    Append this entry verbatim to the `## Amendments` section of
+    [PLAN_PATH] and include that edit in the commit that implements it:
 
     [AMENDMENT]
+    [end AMENDMENT]
 
-    ## Baseline
+    ## Known pre-existing failures
 
     At the base commit, verification results were:
-    [per-command pass/fail from Kickoff's baseline, with a one-line summary
-    of each pre-existing failure]
+    [PRE_EXISTING]
 
     A failure listed here predates your work: note it in your report and
-    move on.
+    move on. A red test, lint, or type error you did not cause and that is
+    not listed here is reported as a concern (name, one-line failure) and
+    not fixed.
 
     ## Questions
 
@@ -46,8 +56,10 @@ Subagent (general-purpose):
 
     1. Follow minipowers:test-driven-development: failing test first, watch
        it fail for the right reason, then the minimal code to pass.
-    2. Commit coherent chunks as you go. [COMMIT_NOTE] Every commit ends
-       with this trailer: [TRAILER]
+    2. Commit coherent chunks as you go.
+    [heavy] Conventional Commits subject; these commits are kept.
+    [light] Commit after each task; the controller squashes them later.
+    Every commit ends with this trailer: [TRAILER]
     3. Self-review (below), fix what you find, then report.
 
     ## Test Runs
@@ -131,7 +143,9 @@ Subagent (general-purpose):
 
     ## Report
 
-    [REPORT_RULE]
+    Write the report below to [REPORT_FILE]. Then reply with only status,
+    commits, the test summary, concerns, and the file path, under 15 lines.
+    [light] Give one commit line per task.
 
     - **Status:** DONE; DONE_WITH_CONCERNS if complete but you doubt its
       correctness; BLOCKED if you cannot complete it; NEEDS_CONTEXT if you
@@ -142,7 +156,10 @@ Subagent (general-purpose):
     - **TDD evidence:** RED command + one-line result
       (`FAILED test_x: ImportError`), GREEN command + one-line result
       (`12 passed`)
-    - One-line test summary: [TEST_SUMMARY_FIELDS]
+    [heavy] - One-line test summary: counts, and any run wider than the
+    [heavy]   scoped command with its reason
+    [light] - One-line test summary: counts per task, and any run wider
+    [light]   than a task's scoped command with its reason
     - Self-review findings and concerns, if any
 
     Test results are counts and one-line failure reasons, never pasted
@@ -150,26 +167,25 @@ Subagent (general-purpose):
     final message.
 ```
 
-## Tier-Specific Values
+**Placeholders**, all supplied in the values file:
 
-| Placeholder | Heavy (one task) | Light (whole plan) |
-|---|---|---|
-| `[WHAT]` | Task N: [name] | the plan at [PLAN_PATH], every task in order |
-| `[BRIEF_FILE]` | the task brief from `bash scripts/task-brief` | the plan file |
-| `[BRIEF_NOTE]` | It holds the task's full text from the plan. | Work the tasks in order; each task's requirements and tests apply as written. |
-| `[COMMIT_NOTE]` | Conventional Commits subject; these commits are kept. | Commit after each task; the controller squashes them later. |
-| `[REPORT_RULE]` | Write the report below to [REPORT_FILE]; fix rounds append to it. Then reply with only status, commits, the test summary, concerns, and the file path, under 15 lines. | Same, with one commit line per task. |
-| `[TEST_SUMMARY_FIELDS]` | counts, and any run wider than the scoped command with its reason | counts per task, and any run wider than a task's scoped command with its reason |
+- `TIER`: `heavy` (one task) or `light` (whole plan).
+- `TASK`: heavy only, `Task N: <name>`.
+- `PLAN_PATH`: the plan file; light tier, and the Plan Amendment block.
+- `BRIEF_FILE`: heavy, the task brief from `bash scripts/task-brief`;
+  light, the plan file.
+- `CONTEXT`: where this fits; interfaces and decisions from earlier work
+  that the brief cannot know; resolutions of ambiguities the controller
+  noticed.
+- `PRE_EXISTING`: per-command pass/fail from Kickoff's baseline with a
+  one-line summary of each pre-existing failure, or "none".
+- `DIRECTORY`: the working tree.
+- `TRAILER`: the exact Co-Authored-By line from the controller's own
+  session attribution.
+- `REPORT_FILE`: where the implementer writes its report.
+- `AMENDMENT`: empty, or the entry to append to the plan (what changed,
+  why, which task, the human ruling if any); the block also uses
+  `PLAN_PATH`.
 
-Common placeholders: `[MODEL]`; `[PLAN_PATH]`; `[DIRECTORY]`, the working
-tree; `[REPORT_FILE]`; `[TRAILER]`, the exact Co-Authored-By line from the
-controller's own session attribution; `[AMENDMENT]`, either omitted or:
-
-```
-    ## Plan Amendment
-
-    Append this entry verbatim to the `## Amendments` section of
-    [PLAN_PATH] and include that edit in the commit that implements it:
-
-    [entry: what changed, why, which task, the human ruling if any]
-```
+The `model:` line takes the model chosen per the calling skill's Model
+Selection. It sits above the prompt and is not rendered.
