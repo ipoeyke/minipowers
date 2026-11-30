@@ -57,7 +57,8 @@ Subagent (general-purpose):
     check a named point: grep [FULL_DIFF_FILE] for each prior finding's
     Also-at sites and read fix-touched files in full; open [SPEC_FILE],
     [PLAN_FILE], [SUITE_SUMMARY_FILE], and [SUITE_RAW_FILE] only for a
-    requirement or suite line a finding names.
+    requirement or suite line a finding names. On a re-review, What to Check
+    applies to the fix range and the prior findings only.
     [else REVIEW_FILE_PREV]
 
     ## Suite Items Introduced
@@ -260,7 +261,7 @@ Subagent (general-purpose):
 - `CHANGED_FILES`: on round 1, the output of `git diff --name-only
   BASE..HEAD`; from round 2, the fix range's files plus every prior
   finding's Also-at files.
-- `MINORS`: the ledger's Minor list, or "none".
+- `MINORS`: the ledger's Minor list, or "none"; "none" after round 1.
 - `REVIEW_FILE`: the findings file to write
   (`.minipowers/sdd/final-review-round-K.md`); K counts from 1, and a
   re-review carries the next round.

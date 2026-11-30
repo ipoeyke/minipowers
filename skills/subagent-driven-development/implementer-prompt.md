@@ -143,8 +143,10 @@ Subagent (general-purpose):
 
     ## Report
 
-    Write the report below to [REPORT_FILE]. Then reply with only status,
-    commits, the test summary, concerns, and the file path, under 15 lines.
+    Write the report below to [REPORT_FILE]; if that file already exists,
+    append under a new heading instead of overwriting. Then reply with only
+    status, commits, the test summary, concerns, and the file path, under 15
+    lines.
     [light] Give one commit line per task.
 
     - **Status:** DONE; DONE_WITH_CONCERNS if complete but you doubt its
@@ -169,11 +171,14 @@ Subagent (general-purpose):
 
 **Placeholders**, all supplied in the values file:
 
-- `TIER`: `heavy` (one task) or `light` (whole plan).
-- `TASK`: heavy only, `Task N: <name>`.
+- `TIER`: `heavy` (one task) or `light` (whole plan); `heavy` on either
+  tier for a test-change dispatch.
+- `TASK`: heavy only, `Task N: <name>`; for a test-change dispatch, the
+  pending test change.
 - `PLAN_PATH`: the plan file; light tier, and the Plan Amendment block.
 - `BRIEF_FILE`: heavy, the task brief from `bash scripts/task-brief`;
-  light, the plan file. It is the single source of requirements, so exact
+  light, the plan file; for a test-change dispatch, the fix report
+  holding the entry. It is the single source of requirements, so exact
   values (numbers, strings, signatures, test cases) appear only there.
 - `CONTEXT`: one line on where this task fits; interfaces and decisions
   from earlier tasks that the brief cannot know; resolutions of
@@ -187,8 +192,7 @@ Subagent (general-purpose):
 - `REPORT_FILE`: where the implementer writes its report, named after the
   brief (`task-N-brief.md` -> `task-N-report.md`; light:
   `plan-report.md`). For a test-change dispatch that carries only a fix
-  report's "test change pending" entry, that round's fix report, with
-  `CONTEXT` saying it appends there and does not overwrite.
+  report's "test change pending" entry, that same fix report.
 - `AMENDMENT`: empty, or the entry to append to the plan (what changed,
   why, which task, the human ruling if any); the block also uses
   `PLAN_PATH`.

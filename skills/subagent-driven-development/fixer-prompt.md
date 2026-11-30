@@ -120,7 +120,7 @@ Subagent (general-purpose):
   short note that none are excluded.
 - `REVIEW_FILE`: the review file holding the findings to fix.
 - `REQUIREMENTS_FILE`: the task brief, or the spec and plan for the final
-  review.
+  review, or the plan for the light escalation review.
 - `REPORT_FILE`: this round's fix report, written by the fixer
   (`.minipowers/sdd/task-N-fix-round-K.md`,
   `.minipowers/sdd/escalation-fix-round-K.md`, or
