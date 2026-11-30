@@ -20,7 +20,7 @@ Subagent (general-purpose):
     - Repository review policy: [REVIEW_POLICY]
     - Diff (commit list, provenance-leak candidates, stat, full diff with
       context): [DIFF_FILE], range [DIFF_RANGE]
-    - Full-suite and lint summary at HEAD: [SUITE_SUMMARY_FILE]; raw
+    - Full-suite and lint summary: [SUITE_SUMMARY_FILE]; raw
       output: [SUITE_RAW_FILE]
     - Baseline failures that predate the branch: [PRE_EXISTING]
     - Changed files: [CHANGED_FILES]
@@ -52,11 +52,6 @@ Subagent (general-purpose):
     its finding required, file one ask-user finding recommending that round
     be reverted to the minimal fix instead of further repairs on it.
 
-    The suite output in [SUITE_SUMMARY_FILE] was taken at [SUITE_SHA],
-    before these fixes. Judge the fix commits by the fixer's scoped
-    verification in its report: a fix with no scoped evidence for code it
-    changed is a finding.
-
     Read the three primary files with the Read tool, one call per file:
     previous review, fix report, then fix diff. Consult the others only to
     check a named point: grep [FULL_DIFF_FILE] for each prior finding's
@@ -72,7 +67,8 @@ Subagent (general-purpose):
     [INTRODUCED]
 
     Read [SPEC_FILE], [PLAN_FILE], [DIFF_FILE], then [SUITE_SUMMARY_FILE]
-    with the Read tool, one call per file, each once.
+    (the suite output at HEAD) with the Read tool, one call per file, each
+    once.
     [end REVIEW_FILE_PREV]
 
     [if UPHELD_REBUTTALS]
@@ -86,8 +82,15 @@ Subagent (general-purpose):
     open [SUITE_RAW_FILE] at every flagged line. Run one focused test only
     when the code raises a specific doubt no existing run answers. Failures
     or noise in the suite output are findings unless the baseline failures
-    above list them; on a re-review the output predates the fixes, so
-    judge those by the scoped evidence above.
+    above list them.
+
+    [if REVIEW_FILE_PREV]
+    The suite output in [SUITE_SUMMARY_FILE] was taken at [SUITE_SHA],
+    before these fixes: judge the fix commits, and any suite failure or
+    noise they address, by the fixer's scoped verification in its report,
+    not by that output. A fix with no scoped evidence for code it changed
+    is a finding.
+    [end REVIEW_FILE_PREV]
 
     Your review is read-only: never mutate the working tree, index, HEAD,
     or branches. To inspect another revision, use `git show` or a separate

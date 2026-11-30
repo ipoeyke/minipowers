@@ -44,6 +44,7 @@ Subagent (general-purpose):
     [BRIEF_FILE] and [REPORT_FILE] only for a requirement or claim a
     finding names.
     [else REVIEW_FILE_PREV]
+
     Read the three files with the Read tool in three separate calls: brief,
     report, then diff. The diff's context lines are the changed files: read
     a changed file separately only when a hunk you must judge is cut off,
