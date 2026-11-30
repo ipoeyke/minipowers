@@ -17,24 +17,23 @@ raw=$1
 shift
 [ -d "$(dirname "$raw")" ] || { echo "no such directory: $(dirname "$raw")" >&2; exit 2; }
 
-case $raw in
-  *.txt) summary=${raw%.txt}-summary.md ;;
-  *) summary=$raw-summary.md ;;
-esac
+# %.txt leaves a path without that suffix unchanged.
+summary=${raw%.txt}-summary.md
 
 root=$(git rev-parse --show-toplevel)
 : >"$raw"
 
 failed=0
-total=0
 commands=
 for cmd in "$@"; do
-  total=$((total + 1))
   printf '### $ %s\n' "$cmd" >>"$raw"
   # A failing command must not abort the loop, so capture its status here.
-  if (cd "$root" && bash -c "$cmd") >>"$raw" 2>&1; then code=0; else code=$?; fi
+  if (cd "$root" && bash -c "$cmd") >>"$raw" 2>&1; then
+    code=0
+  else
+    code=$?; failed=$((failed + 1))
+  fi
   printf '### exit %s\n' "$code" >>"$raw"
-  [ "$code" -eq 0 ] || failed=$((failed + 1))
   commands="$commands- exit $code: \`$cmd\`
 "
 done
@@ -68,5 +67,5 @@ lines=$(wc -l <"$raw" | tr -d ' ')
   printf '~~~~\n'
 } >"$summary"
 
-echo "wrote $raw: $lines lines; summary $summary; $failed of $total commands failed"
+echo "wrote $raw: $lines lines; summary $summary; $failed of $# commands failed"
 [ "$failed" -eq 0 ] || exit 1

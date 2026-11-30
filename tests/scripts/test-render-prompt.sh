@@ -3,7 +3,7 @@
 set -u
 . "$(dirname "$0")/lib.sh"
 
-d=$(mktemp -d)
+new_tmp; d=$_tmp
 out=$d/out.md
 errf=$d/err.txt
 
@@ -22,7 +22,7 @@ render() {
   stdout=$(bash "$SCRIPTS/render-prompt" "$1" "$2" "$out" 2>"$errf")
   status=$?
   err=$(cat "$errf")
-  got=$([ -f "$out" ] && cat "$out"; true)
+  got=$(cat "$out" 2>/dev/null)
 }
 
 R=$FIXTURES/render

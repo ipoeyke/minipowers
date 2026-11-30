@@ -5,15 +5,22 @@ FIXTURES=$ROOT/tests/scripts/fixtures
 
 _pass=0
 _fail=0
+_tmps=
+
+# Make a temp directory, removed when the test file exits; path in $_tmp.
+new_tmp() {
+  _tmp=$(mktemp -d)
+  _tmps="$_tmps $_tmp"
+  trap 'rm -rf $_tmps' EXIT
+}
 
 # Create a throwaway git repository and cd into it.
 new_repo() {
-  local d
-  d=$(mktemp -d)
-  git init -q "$d"
-  git -C "$d" config user.name "Test"
-  git -C "$d" config user.email "test@example.com"
-  cd "$d" || return 1
+  new_tmp
+  git init -q "$_tmp"
+  git -C "$_tmp" config user.name "Test"
+  git -C "$_tmp" config user.email "test@example.com"
+  cd "$_tmp" || return 1
 }
 
 _ok() { echo "ok - $1"; _pass=$((_pass + 1)); }
@@ -41,13 +48,10 @@ assert_not_contains() {
   esac
 }
 
-assert_status() {
-  if [ "$2" = "$3" ]; then _ok "$1"; else _not_ok "$1" "exit $2" "exit $3"; fi
-}
+assert_status() { assert_eq "$1" "exit $2" "exit $3"; }
 
 # Print the totals and exit 1 if any assertion failed.
 finish() {
   echo "$_pass passed, $_fail failed"
-  [ "$_fail" -eq 0 ]
-  exit $?
+  exit $((_fail > 0))
 }

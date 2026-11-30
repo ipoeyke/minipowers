@@ -11,7 +11,7 @@ run_brief() {
   rm -f "$out"
   bash "$SCRIPTS/task-brief" "$1" "$2" "$out" >/dev/null 2>&1
   status=$?
-  brief=$([ -f "$out" ] && cat "$out"; true)
+  brief=$(cat "$out" 2>/dev/null)
 }
 
 # Characterization: behavior that must not change.

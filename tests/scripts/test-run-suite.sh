@@ -12,8 +12,8 @@ run_suite() {
   rm -f "$raw" "$summary"
   out=$(bash "$SCRIPTS/run-suite" "$raw" "$@" 2>&1)
   status=$?
-  rawc=$([ -f "$raw" ] && cat "$raw"; true)
-  sum=$([ -f "$summary" ] && cat "$summary"; true)
+  rawc=$(cat "$raw" 2>/dev/null)
+  sum=$(cat "$summary" 2>/dev/null)
 }
 
 run_suite true 'echo ok'

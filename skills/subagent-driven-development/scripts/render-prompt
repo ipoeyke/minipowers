@@ -23,45 +23,40 @@ out=$3
 RP_VALUES=$values RP_OUT=$out awk '
 function fail(msg) { print "render-prompt: " msg > "/dev/stderr"; bad = 1 }
 function add(list, name) { return list == "" ? name : list ", " name }
-function scan(s,   n) {
+function scan(s) {
   while (match(s, PH)) {
     seen[substr(s, RSTART + 1, RLENGTH - 2)] = 1
     s = substr(s, RSTART + RLENGTH)
   }
 }
-function keep(name) { return (val[name] != "") }
 
 BEGIN {
   PH = "\\[[A-Z][A-Z0-9_]*\\]"
+  FENCE = "^ ? ? ?```"
+  seen["TIER"] = 1
   vf = ENVIRON["RP_VALUES"]
   while ((getline line < vf) > 0) {
     if (line ~ /^=== [A-Z][A-Z0-9_]* ===$/) {
       cur = substr(line, 5, length(line) - 8)
       if (cur in def) { dups = add(dups, cur); cur = ""; continue }
-      def[cur] = 1; order[++norder] = cur
-      val[cur] = ""; started[cur] = 0; pend[cur] = 0; cnt[cur] = 0
+      def[cur] = 1; order[++norder] = cur; pb = ""
       continue
     }
     if (cur == "") continue
-    if (line ~ /^[ \t]*$/) { if (started[cur]) pend[cur]++; continue }
-    if (started[cur]) {
-      for (i = 0; i < pend[cur]; i++) val[cur] = val[cur] "\n"
-      val[cur] = val[cur] "\n" line
-      cnt[cur] += pend[cur] + 1
-    } else {
-      val[cur] = line; started[cur] = 1; cnt[cur] = 1
-    }
-    pend[cur] = 0
+    # Blank lines are held back so leading and trailing ones drop.
+    if (line ~ /^[ \t]*$/) { if (val[cur] != "") pb = pb "\n"; continue }
+    val[cur] = (val[cur] == "") ? line : val[cur] pb "\n" line
+    pb = ""
   }
   close(vf)
   tier = val["TIER"]
 }
 
 # Locate the first fenced block, then its prompt line.
-state == 0 && /^ ? ? ?```/ { state = 1; next }
-state == 1 && /^ ? ? ?```/ { state = 4; next }
+state == 0 && $0 ~ FENCE { state = 1; next }
+state == 1 && $0 ~ FENCE { state = 4; next }
 state == 1 && /^[ \t]*prompt: \|[ \t]*$/ { state = 2; next }
-state == 2 && /^ ? ? ?```/ { state = 3; next }
+state == 2 && $0 ~ FENCE { state = 3; next }
 state == 2 {
   line = $0
   for (i = 0; i < 4 && substr(line, 1, 1) == " "; i++) line = substr(line, 2)
@@ -94,28 +89,27 @@ state == 2 {
   }
   scan(line)
   if (!live) next
-  if (open != "" && (inelse ? keep(open) : !keep(open))) next
-  nkept++; kept[nkept] = line
+  if (open != "" && (val[open] != "") == inelse) next
+  kept[++nkept] = line
 }
 
 END {
   if (state != 2 && state != 3) { fail("no fenced block with a \"prompt: |\" line"); exit 3 }
   if (open != "") unbal = add(unbal, open)
   if (tiered && tier != "heavy" && tier != "light") fail("TIER must be heavy or light, got: " (tier == "" ? "(empty)" : tier))
-  nlines = 0
   for (k = 1; k <= nkept; k++) {
     s = kept[k]; res = ""
     while (match(s, PH)) {
       n = substr(s, RSTART + 1, RLENGTH - 2)
       if (!(n in def)) { if (!(n in gone)) { gone[n] = 1; missing = add(missing, n) } }
-      else { res = res substr(s, 1, RSTART - 1) val[n]; if (cnt[n] > 1) nlines += cnt[n] - 1 }
+      else res = res substr(s, 1, RSTART - 1) val[n]
       s = substr(s, RSTART + RLENGTH)
     }
     text = text res s "\n"
-    nlines++
   }
+  nlines = gsub(/\n/, "&", text)
   for (k = 1; k <= norder; k++)
-    if (!(order[k] in seen) && order[k] != "TIER") unused = add(unused, order[k])
+    if (!(order[k] in seen)) unused = add(unused, order[k])
   if (missing != "") fail("placeholders without a section: " missing)
   if (unused != "") fail("sections not used by the template: " unused)
   if (undef != "") fail("[if] names without a section: " undef)

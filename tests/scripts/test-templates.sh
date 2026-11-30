@@ -5,17 +5,14 @@ set -u
 
 SDD=$ROOT/skills/subagent-driven-development
 V=$FIXTURES/values
-d=$(mktemp -d)
-failures=0
+new_tmp; d=$_tmp
 
 # Render ROLE's template (file TEMPLATE) with the values file for SCENARIO.
 check() {
-  local role=$1 template=$2 scenario=$3 name status
-  name=every_scenario_renders_$(printf '%s_%s' "$role" "$scenario" | tr '-' '_')
+  local role=$1 template=$2 scenario=$3 name
+  name=every_scenario_renders_${role//-/_}_${scenario//-/_}
   bash "$SCRIPTS/render-prompt" "$SDD/$template" "$V/$role-$scenario.md" "$d/$role-$scenario.out" >"$d/log" 2>&1
-  status=$?
-  [ "$status" -eq 0 ] || failures=$((failures + 1))
-  assert_status "$name" 0 "$status"
+  assert_status "$name" 0 $?
 }
 
 check implementer implementer-prompt.md heavy
@@ -28,6 +25,6 @@ check fixer fixer-prompt.md amendment
 check final-reviewer code-reviewer.md round1
 check final-reviewer code-reviewer.md round2
 
-assert_eq every_scenario_renders 0 "$failures"
+assert_eq every_scenario_renders 0 "$_fail"
 
 finish
