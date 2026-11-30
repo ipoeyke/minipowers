@@ -3,6 +3,7 @@
 # the combined output, and write a short mechanical summary beside it.
 #
 # Usage: run-suite RAW_OUT CMD [CMD...]
+# Each CMD is one quoted argument, run with bash -c.
 # Summary: RAW_OUT with a trailing .txt replaced by -summary.md, else
 # RAW_OUT plus -summary.md. Exit 0 all commands passed, 1 any failed,
 # 2 usage error.
@@ -33,6 +34,8 @@ for cmd in "$@"; do
   else
     code=$?; failed=$((failed + 1))
   fi
+  # Keep the marker on its own line when output lacks a final newline.
+  [ -z "$(tail -c1 "$raw")" ] || echo >>"$raw"
   printf '### exit %s\n' "$code" >>"$raw"
   commands="$commands- exit $code: \`$cmd\`
 "
