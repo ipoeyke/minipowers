@@ -57,8 +57,8 @@ After the last section, add the attribution line the session requires.
   is not a finding. On the heavy tier, add the task reviews' fixed
   findings to the count.
 - **Test, Lint/types:** each command Final Review ran, as run, with its
-  one-line result. A failure the baseline also has is written as
-  pre-existing, with the test named. When the last full run preceded the
+  one-line result. A failure the BASE check marked pre-existing is
+  written as pre-existing, with the test named. When the last full run preceded the
   final fix, say so and name the tests rerun since. A check that was not
   run is written "not run" with the reason.
 - **Docs:** the living docs and any other doc the diff touches.

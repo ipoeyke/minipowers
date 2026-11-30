@@ -18,7 +18,7 @@ Subagent (general-purpose):
     - Requirements: [REQUIREMENTS_FILE]
     - Report file to write: [REPORT_FILE]
     - Covering tests: [TEST_COMMANDS]
-    - Baseline failures that predate this branch: [PRE_EXISTING]
+    - Known pre-existing failures: [PRE_EXISTING]
 
     [if AMENDMENT]
     ## Plan Amendment
@@ -125,7 +125,7 @@ Subagent (general-purpose):
   (`.minipowers/sdd/task-N-fix-round-K.md` or
   `.minipowers/sdd/final-fix-round-K.md`).
 - `TEST_COMMANDS`: the covering tests, from the brief or plan.
-- `PRE_EXISTING`: failures that predate the branch, from Kickoff, or
+- `PRE_EXISTING`: the failures the BASE check marked `pre-existing`, or
   "none".
 - `TRAILER`: the controller's exact Co-Authored-By line.
 - `AMENDMENT`: empty, or the Plan Amendment entry to append; the block

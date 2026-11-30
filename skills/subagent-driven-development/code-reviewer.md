@@ -22,7 +22,7 @@ Subagent (general-purpose):
       context): [DIFF_FILE], range [DIFF_RANGE]
     - Full-suite and lint summary: [SUITE_SUMMARY_FILE]; raw
       output: [SUITE_RAW_FILE]
-    - Baseline failures that predate the branch: [PRE_EXISTING]
+    - Known pre-existing failures: [PRE_EXISTING]
     - Changed files: [CHANGED_FILES]
     - Minor findings deferred from task reviews: [MINORS]
     - Findings file to write: [REVIEW_FILE]
@@ -81,8 +81,8 @@ Subagent (general-purpose):
     Do not re-run the suite. Before reporting suite noise or failures,
     open [SUITE_RAW_FILE] at every flagged line. Run one focused test only
     when the code raises a specific doubt no existing run answers. Failures
-    or noise in the suite output are findings unless the baseline failures
-    above list them.
+    or noise in the suite output are findings unless the known pre-existing
+    failures above list them.
 
     [if REVIEW_FILE_PREV]
     The suite output in [SUITE_SUMMARY_FILE] was taken at [SUITE_SHA],
@@ -255,9 +255,11 @@ Subagent (general-purpose):
   HEAD` and its `BASE..HEAD` range; on a re-review, the fix commits only.
 - `SUITE_SUMMARY_FILE` and `SUITE_RAW_FILE`: the full-suite and lint
   summary and the raw output behind it.
-- `PRE_EXISTING`: failures that predate the branch, from Kickoff, or
+- `PRE_EXISTING`: the failures the BASE check marked `pre-existing`, or
   "none".
-- `CHANGED_FILES`: the output of `git diff --name-only BASE..HEAD`.
+- `CHANGED_FILES`: on round 1, the output of `git diff --name-only
+  BASE..HEAD`; from round 2, the fix range's files plus every prior
+  finding's Also-at files.
 - `MINORS`: the ledger's Minor list, or "none".
 - `REVIEW_FILE`: the findings file to write
   (`.minipowers/sdd/final-review-round-K.md`).

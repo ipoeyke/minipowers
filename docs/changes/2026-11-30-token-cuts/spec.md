@@ -11,7 +11,7 @@ removing any check a reviewer relies on.
 - **A red scoped test the subagent did not write.** Answered: the
   implementer or fixer reports it as a concern (test name, one-line
   failure) and does not fix it. Before dispatching the review, the
-  controller runs only that test at BASE in a temporary worktree and
+  controller runs only that test at BASE in place and
   records the result in the ledger as `pre-existing` or `introduced`.
   Rejected: the subagent checks BASE itself, because every subagent would
   then need worktree handling and the same check would repeat across
@@ -45,10 +45,11 @@ Consulted: no policy skills exist in this repository or its plugin. None.
 2. **Pre-existing failures are checked one at a time at BASE.** Any red
    test, lint, or type error a subagent did not cause (decision in Open
    questions) and every failure in the final full run is checked by the
-   controller with only that test or that file's lint or type-check, in a
-   worktree created with `git worktree add "$(mktemp -d)/base" BASE` and
-   removed after. The worktree lives outside the working tree so test
-   discovery never collects it. Results go to the ledger under a
+   controller with only that test or that file's lint or type-check, in
+   place: with a clean tree (`git status --porcelain` empty), `git switch
+   --detach BASE`, run the check, and return with `git switch -`. A
+   failure is `pre-existing` only when the same test fails the same way at
+   BASE; anything else is `introduced`. Results go to the ledger under a
    `Pre-existing` heading; the final reviewer's `[BASELINE]` value is that
    list, or `none`.
 3. **The full suite runs at most twice per cycle.** Final Review step 3

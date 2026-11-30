@@ -34,7 +34,7 @@ Subagent (general-purpose):
 
     ## Known pre-existing failures
 
-    At the base commit, verification results were:
+    Failures that also fail at the base commit:
     [PRE_EXISTING]
 
     A failure listed here predates your work: note it in your report and
@@ -177,8 +177,8 @@ Subagent (general-purpose):
 - `CONTEXT`: where this fits; interfaces and decisions from earlier work
   that the brief cannot know; resolutions of ambiguities the controller
   noticed.
-- `PRE_EXISTING`: per-command pass/fail from Kickoff's baseline with a
-  one-line summary of each pre-existing failure, or "none".
+- `PRE_EXISTING`: a one-line summary of each failure the BASE check marked
+  `pre-existing`, or "none".
 - `DIRECTORY`: the working tree.
 - `TRAILER`: the exact Co-Authored-By line from the controller's own
   session attribution.

@@ -143,9 +143,10 @@ The files a dispatch writes are named by round, from 1: reviews
 `task-N-review-round-K.md`, `escalation-review-round-K.md`, and
 `final-review-round-K.md`; fix reports `task-N-fix-round-K.md`,
 `escalation-fix-round-K.md`, and `final-fix-round-K.md`. A fixer's key and
-report carry the round of the review it answers.
+report carry the round of the review it answers; a re-review's key and
+review file carry the next round.
 
-`PRE_EXISTING` is the ledger's Pre-existing list, or `none`.
+`PRE_EXISTING` is the ledger's `pre-existing` entries, or `none`.
 
 ## Dispatching an Implementer
 
@@ -154,8 +155,7 @@ report carry the round of the review it answers.
 to a file and prints the path. **Light:** the plan file itself is the
 brief - the implementer works every task in order, committing after each.
 
-Fill [implementer-prompt.md](implementer-prompt.md) (key `task-N`, or
-`plan` on the light tier) with:
+Fill [implementer-prompt.md](implementer-prompt.md) with:
 
 - one line on where the task fits;
 - the brief path - the single source of requirements, so exact values
@@ -200,27 +200,27 @@ After the light implementer reports, run `git diff --name-only
 File Structure by more than 3, or when a non-DONE status reports
 ballooning scope or an interface ambiguity the plan did not anticipate.
 Run one task review over the commits so far with the plan as the brief
-and `plan-report.md` as the report (key `escalation-round-K`, review file
-`escalation-review-round-K.md`, fix reports `escalation-fix-round-K.md`),
-then dispatch any unfinished tasks one at a time. Nothing is squashed.
+and `plan-report.md` as the report, then dispatch any unfinished tasks one at a time. Nothing is squashed.
 Record the switch in the ledger and as a plan amendment.
 
 ## Pre-existing Failures
 
 A red test, lint, or type error a subagent reports it did not cause, and
 every failure in a full run, is checked by running only that test, or that
-file's lint or type-check, in a worktree at the base commit:
-`git worktree add "$(mktemp -d)/base" <BASE>`. Remove the worktree and its
-directory afterward. It sits outside the working tree so test discovery
-never collects it. Record each as `pre-existing` (it fails at BASE too) or
-`introduced` under `Pre-existing` in the ledger before dispatching the
-review.
+file's lint or type-check, in place at BASE: with a clean tree
+(`git status --porcelain` empty), run `git switch --detach <BASE>`, run
+the check, and return with `git switch -`. BASE is the SHA recorded at
+Kickoff, not a task's start. Record each under `Pre-existing` in the
+ledger before dispatching the review: `pre-existing` only when the same
+test fails the same way at BASE, otherwise `introduced`. A fresh worktree
+is not used: it lacks gitignored dependencies, and an editable install
+still imports the main checkout's code.
 
 ## Task Review
 
 Fill [task-reviewer-prompt.md](task-reviewer-prompt.md) with the brief
 path, the report path, the review-package path and range, the review file
-it writes (`task-N-review-round-K.md`, the fixer's findings input), and
+it writes (the fixer's findings input), and
 as `EXTRA_CONSTRAINTS` the constraints that bind the task and are not in
 the brief, copied verbatim (exact values, formats, stated relationships
 between components), or `none`. The template carries the process rules.
@@ -244,8 +244,7 @@ why it was upheld.
 
 - **Critical and Important:** one fixer with
   [fixer-prompt.md](fixer-prompt.md) and the complete list (the round's
-  review file), then a re-review by a fresh reviewer. Each round has its
-  own fix report. Create `.minipowers/sdd/fix-round` before
+  review file), then a re-review by a fresh reviewer. Create `.minipowers/sdd/fix-round` before
   the dispatch and delete it as soon as the fixer returns, whatever its
   status, and before you resume a dead one: the plugin's hook denies
   test-file edits while it exists, and ignores a marker older than one
@@ -306,7 +305,8 @@ prescription. For a re-review:
   HEAD`, with `BASE_SHA` and `HEAD_SHA` as its range. `FIX_REPORT_FILE` is
   that round's fix report.
 - From round 2 onward the final reviewer's `CHANGED_FILES` is the files of
-  the fix range plus every prior finding's Also-at files.
+  the fix range plus every prior finding's Also-at files, not the whole
+  branch's list.
 
 A prior finding is **resolved** only when the re-review says so and reports
 nothing else in that file. Silence or a reworded finding in the same file
@@ -341,21 +341,20 @@ the next task while Critical or Important findings are open.
 4. Run `bash scripts/review-package BASE HEAD` with the base SHA recorded at
    Kickoff.
 5. Dispatch exactly one final reviewer with
-   [code-reviewer.md](code-reviewer.md) (key `final-round-1`, review file
-   `final-review-round-1.md`, no `REVIEW_FILE_PREV`), `REVIEW.md` at the
+   [code-reviewer.md](code-reviewer.md) (round 1, `REVIEW_FILE_PREV` empty), `REVIEW.md` at the
    repo root as the review policy if it exists, `git diff --name-only
    BASE..HEAD` as `CHANGED_FILES`, the ledger's Minor list, and the suite
    summary and raw files from step 3. A re-review's `SUITE_SHA` is the
    commit of the latest full run.
 6. Findings follow Handling Findings and Re-review Rounds: one fixer with
-   the complete list (key `final-round-K`, report `final-fix-round-K.md`),
-   then a fresh re-review (key `final-round-K+1`, review file
-   `final-review-round-K+1.md`) that receives that report.
+   the complete list, then a fresh re-review that receives that report.
 7. Once the loop converges, if fix rounds changed code since step 3, run
    the full suite once more. A failure there that the BASE check marks
-   `introduced` becomes a finding for one more fix round whose fixer reruns
-   only the failing and covering tests; no further full run follows. The
-   PR's Validation then states that the last full run preceded the final
+   `introduced` is written by you, as a finding in the finding-block format,
+   into the next round's final review file; that round's fixer (its key
+   and fix report) reruns only the failing and covering tests, the usual
+   fresh re-review of the fix range follows, and no further full run
+   follows. The PR's Validation then states that the last full run preceded the final
    fix and names the tests rerun.
 8. Run minipowers:verification-before-completion.
 9. **Light, unless escalated (see the ledger):** squash the implementation
