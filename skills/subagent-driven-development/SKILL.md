@@ -137,7 +137,8 @@ Roles are `implementer`, `task-reviewer`, `fixer`, and `final-reviewer`
 (template `code-reviewer.md`). Keys are `task-N` (heavy implementer),
 `task-N-round-K` (a task review or fix round), `final-round-K`,
 `escalation-round-K`, and `plan` (the light implementer); K is the
-round in the matching file names.
+round in the matching file names. A test-change dispatch is role
+`implementer` with its fix round's key.
 
 Every value is defined once, in the notes under its prompt block, which
 also say how it varies by round. This file names only where you get it:
@@ -150,8 +151,8 @@ session attribution, `AMENDMENT` from Plan Amendments.
 ## Dispatching an Implementer
 
 **Heavy:** run `bash scripts/task-brief PLAN_FILE N` (always through
-`bash`: plugin packagers can strip exec bits); it writes the task's text
-to a file and prints the path. **Light:** the plan file itself is the
+`bash`: plugin packagers can strip exec bits); it writes the plan's Global
+Constraints plus the task to a file and prints `wrote <path>: <n> lines`. **Light:** the plan file itself is the
 brief - the implementer works every task in order, committing after each.
 
 Fill [implementer-prompt.md](implementer-prompt.md) from its notes. The
@@ -228,7 +229,7 @@ respond performatively ("Great catch!"). If a finding is unclear, get it
 clarified before fixing anything - findings are often related, and partial
 understanding produces wrong fixes. Treat an implementer's rebuttal the
 same way. Every rebuttal you uphold goes into `UPHELD_REBUTTALS` for each
-later reviewer and fixer dispatch.
+later round of the same review series.
 
 - **Critical and Important:** one fixer with
   [fixer-prompt.md](fixer-prompt.md) and the complete list (the round's
@@ -240,8 +241,8 @@ later reviewer and fixer dispatch.
   verification evidence is in the report file. A "test change pending"
   entry in that report (a test the finding called wrong, or a new
   reproducing test) is applied after the marker is gone by one more
-  implementer dispatch carrying only that entry (its `REPORT_FILE` and
-  `CONTEXT` per the implementer notes). The re-review then covers both
+  implementer dispatch carrying only that entry (its values per the
+  implementer notes). The re-review then covers both
   commits.
 - **ask-user:** the reviewer tags a finding ask-user when its smallest
   honest remedy would extend the change (new state, schema, retry or
@@ -289,7 +290,9 @@ prescription. For a re-review:
 - The primary diff is `bash scripts/review-package PREV_HEAD HEAD`, where
   PREV_HEAD is HEAD when the previous review was dispatched, with its
   range; `FULL_DIFF_FILE` is a fresh `bash scripts/review-package BASE
-  HEAD`, with `BASE_SHA` and `HEAD_SHA` as its range.
+  HEAD`, with `BASE_SHA` and `HEAD_SHA` as its range; BASE is the task's
+  (the SHA recorded before its implementer dispatch) for a task re-review
+  and the Kickoff BASE for a final re-review.
 - The final reviewer's `CHANGED_FILES` and `SUITE_SHA` follow the notes
   in code-reviewer.md.
 
@@ -315,8 +318,9 @@ the next task while Critical or Important findings are open.
    seeds and report the failure rate; 1-2% failures at default config is a
    defect.
 3. Run the full suite and lint once at HEAD:
-   `bash scripts/run-suite <workspace>/full-suite-<head7>.txt <cmd>...`,
-   each command in its runner's quiet mode where it has one. It writes the
+   `bash scripts/run-suite <workspace>/full-suite-<head7>.txt '<cmd>'...`,
+   each command one quoted argument, in its runner's quiet mode where it
+   has one. It writes the
    raw output there and a summary beside it
    (`full-suite-<head7>-summary.md`). Exit 1 means a command failed: that
    is input to the next step, not a stop. Check every failure per
@@ -334,8 +338,9 @@ the next task while Critical or Important findings are open.
 7. Once the loop converges, if fix rounds changed code since step 3, run
    the full suite once more. A failure there that the BASE check marks
    `introduced` is written by you, as a finding in the finding-block format,
-   into the next round's final review file; that round's fixer (its key
-   and fix report) reruns only the failing tests and the covering tests
+   into the next round's final review file; that round takes the next K
+   (that of the review file you write) for its fixer `N`, key, and fix
+   report, and counts toward the three-round stop. Its fixer reruns only the failing tests and the covering tests
    (`TEST_COMMANDS`), the usual
    fresh re-review of the fix range follows, and no further full run
    follows. The PR's Validation then states that the last full run preceded the final
