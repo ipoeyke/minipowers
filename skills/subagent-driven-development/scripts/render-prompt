@@ -73,7 +73,7 @@ state == 2 {
   }
   trim = line; sub(/^[ \t]+/, "", trim)
   ismark = (line ~ /^\[(if|else|end) [A-Z][A-Z0-9_]*\][ \t]*$/)
-  if (!ismark && trim ~ /^\[(if |else |end |heavy\] |light\] )/) {
+  if (!ismark && (trim ~ /^\[(if|else|end)( |\]|$)/ || trim ~ /^\[(heavy|light)\]/)) {
     fail("malformed marker line: " $0)
     next
   }
