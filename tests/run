@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Run every tests/scripts/test-*.sh with bash, in name order.
+# Usage: bash tests/run   (exit 1 if any test file failed)
+set -uo pipefail
+
+here=$(cd "$(dirname "$0")" && pwd)
+failed=0
+for t in "$here"/scripts/test-*.sh; do
+  [ -e "$t" ] || continue
+  if "${BASH:-bash}" "$t"; then
+    echo "PASS $(basename "$t")"
+  else
+    echo "FAIL $(basename "$t")"
+    failed=1
+  fi
+done
+exit "$failed"
