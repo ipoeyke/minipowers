@@ -71,7 +71,8 @@ dispatch: `implementer-prompt.md`, `task-reviewer-prompt.md`,
 
 - `sdd-workspace` resolves and creates `.minipowers/sdd/` with a
   self-ignoring `.gitignore`; `--reset` wipes it.
-- `task-brief` extracts one task's text from a plan into a brief file.
+- `task-brief` writes the plan's Global Constraints and one task's text
+  into a brief file.
 - `review-package` writes a review file for a commit range: provenance
   leak candidates, commit list, stat, and the diff with wide context.
 
@@ -104,6 +105,11 @@ path pattern with one regex in `.minipowers/test-pattern`.
 
 **Invariant:** the marker path is the hook's only coupling to the
 skills; the hook reads no plan, spec or skill file.
+
+### `tests`
+
+Plain bash tests for the SDD scripts, one `test-*.sh` per script under
+`tests/scripts/` with fixtures beside them. `tests/run` runs them all.
 
 ### `docs/changes`
 
