@@ -77,6 +77,9 @@ dispatch: `implementer-prompt.md`, `task-reviewer-prompt.md`,
   leak candidates, commit list, stat, and the diff with wide context.
 - `run-suite` runs the full suite's commands and writes the raw output plus a
   mechanical summary.
+- `render-prompt` fills a template's prompt block into a workspace file.
+  **Invariant:** templates are the only source of subagent rules;
+  `render-prompt` holds none.
 
 **Invariant:** `task-brief` and `review-package` resolve the workspace
 only through `sdd-workspace`, so the location has one definition.

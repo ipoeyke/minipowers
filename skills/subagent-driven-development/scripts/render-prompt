@@ -1,0 +1,132 @@
+#!/usr/bin/env bash
+# Fill a template's prompt block from a values file and write the result.
+#
+# Usage: render-prompt TEMPLATE VALUES OUT
+# Values: "=== NAME ===" header lines, each section running to the next
+# header. Exit 0 success, 2 usage error or missing input, 3 bad template or
+# values (every offending name is listed on stderr).
+set -euo pipefail
+
+if [ $# -ne 3 ]; then
+  echo "usage: render-prompt TEMPLATE VALUES OUT" >&2
+  exit 2
+fi
+template=$1
+values=$2
+out=$3
+[ -f "$template" ] || { echo "no such file: $template" >&2; exit 2; }
+[ -f "$values" ] || { echo "no such file: $values" >&2; exit 2; }
+[ -d "$(dirname "$out")" ] || { echo "no such directory: $(dirname "$out")" >&2; exit 2; }
+
+# Paths and values travel by ENVIRON and file reads, never awk -v, which
+# would interpret backslashes.
+RP_VALUES=$values RP_OUT=$out awk '
+function fail(msg) { print "render-prompt: " msg > "/dev/stderr"; bad = 1 }
+function add(list, name) { return list == "" ? name : list ", " name }
+function scan(s,   n) {
+  while (match(s, /\[(if |else |end )?[A-Z][A-Z0-9_]*\]/)) {
+    n = substr(s, RSTART + 1, RLENGTH - 2)
+    sub(/^(if |else |end )/, "", n)
+    seen[n] = 1
+    s = substr(s, RSTART + RLENGTH)
+  }
+}
+function keep(name) { return (val[name] != "") }
+
+BEGIN {
+  vf = ENVIRON["RP_VALUES"]
+  while ((getline line < vf) > 0) {
+    if (line ~ /^=== [A-Z][A-Z0-9_]* ===$/) {
+      cur = substr(line, 5, length(line) - 8)
+      if (cur in def) { dups = add(dups, cur); cur = ""; continue }
+      def[cur] = 1; order[++norder] = cur
+      val[cur] = ""; started[cur] = 0; pend[cur] = 0; cnt[cur] = 0
+      continue
+    }
+    if (cur == "") continue
+    if (line ~ /^[ \t]*$/) { if (started[cur]) pend[cur]++; continue }
+    if (started[cur]) {
+      for (i = 0; i < pend[cur]; i++) val[cur] = val[cur] "\n"
+      val[cur] = val[cur] "\n" line
+      cnt[cur] += pend[cur] + 1
+    } else {
+      val[cur] = line; started[cur] = 1; cnt[cur] = 1
+    }
+    pend[cur] = 0
+  }
+  close(vf)
+  tier = val["TIER"]
+}
+
+# Locate the first fenced block, then its prompt line.
+state == 0 && /^ ? ? ?```/ { state = 1; next }
+state == 1 && /^ ? ? ?```/ { state = 4; next }
+state == 1 && /^[ \t]*prompt: \|[ \t]*$/ { state = 2; next }
+state == 2 && /^ ? ? ?```/ { state = 3; next }
+state == 2 {
+  line = $0
+  for (i = 0; i < 4 && substr(line, 1, 1) == " "; i++) line = substr(line, 2)
+  scan(line)
+  live = 1
+  if (line ~ /^\[(heavy|light)\] /) {
+    tiered = 1
+    live = (substr(line, 2, 5) == tier)
+    line = substr(line, 9)
+  }
+  if (line ~ /^\[(if|else|end) [A-Z][A-Z0-9_]*\][ \t]*$/ && live) {
+    kind = line; sub(/^\[/, "", kind); sub(/ .*/, "", kind)
+    name = line; sub(/^\[[a-z]+ /, "", name); sub(/\].*/, "", name)
+    if (kind == "if") {
+      if (open != "") nest = add(nest, name)
+      else if (!(name in def)) undef = add(undef, name)
+      else { open = name; inelse = 0 }
+    } else if (open == "" || name != open || (kind == "else" && inelse)) {
+      unbal = add(unbal, name)
+    } else if (kind == "else") inelse = 1
+    else open = ""
+    next
+  }
+  if (!live) next
+  if (open != "" && (inelse ? keep(open) : !keep(open))) next
+  nkept++; kept[nkept] = line
+}
+
+END {
+  if (state != 2 && state != 3) { fail("no fenced block with a \"prompt: |\" line"); exit 3 }
+  if (open != "") unbal = add(unbal, open)
+  if (tiered && tier != "heavy" && tier != "light") fail("TIER must be heavy or light, got: " (tier == "" ? "(empty)" : tier))
+  for (k = 1; k <= nkept; k++) {
+    s = kept[k]
+    while (match(s, /\[[A-Z][A-Z0-9_]*\]/)) {
+      n = substr(s, RSTART + 1, RLENGTH - 2)
+      if (!(n in def) && !(n in gone)) { gone[n] = 1; missing = add(missing, n) }
+      s = substr(s, RSTART + RLENGTH)
+    }
+  }
+  for (k = 1; k <= norder; k++)
+    if (!(order[k] in seen) && order[k] != "TIER") unused = add(unused, order[k])
+  if (missing != "") fail("placeholders without a section: " missing)
+  if (unused != "") fail("sections not used by the template: " unused)
+  if (undef != "") fail("[if] names without a section: " undef)
+  if (unbal != "") fail("unbalanced markers: " unbal)
+  if (nest != "") fail("nested markers: " nest)
+  if (dups != "") fail("sections defined twice: " dups)
+  if (bad) exit 3
+
+  nlines = 0
+  for (k = 1; k <= nkept; k++) {
+    s = kept[k]; res = ""
+    while (match(s, /\[[A-Z][A-Z0-9_]*\]/)) {
+      n = substr(s, RSTART + 1, RLENGTH - 2)
+      res = res substr(s, 1, RSTART - 1) val[n]
+      if (cnt[n] > 1) nlines += cnt[n] - 1
+      s = substr(s, RSTART + RLENGTH)
+    }
+    text = text res s "\n"
+    nlines++
+  }
+  printf "%s", text > ENVIRON["RP_OUT"]
+  close(ENVIRON["RP_OUT"])
+  print "wrote " ENVIRON["RP_OUT"] ": " nlines " lines"
+}
+' "$template"
