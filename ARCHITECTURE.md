@@ -129,7 +129,8 @@ fork), `README.md`, `LICENSE`.
 **Artifacts.** Durable artifacts are commits on the change branch under
 `docs/changes/<id>/`; working files live in the gitignored
 `.minipowers/sdd/` and are wiped at the next kickoff. Subagents receive
-file paths, not pasted text, which keeps the controller's context small.
+file paths, not pasted text, which keeps the controller's context small;
+their prompts are files too, rendered from the templates.
 
 **Provenance.** Code and commit messages produced by the flow never cite
 the intent, spec or plan. `review-package` lists candidate leaks and both
@@ -140,7 +141,8 @@ reviewers on the strong tier, the final reviewer on the strongest
 available. Every dispatch sets its model explicitly.
 
 **Test runs.** Implementers and fixers run only scoped tests; the
-controller owns full-suite runs.
+controller owns full-suite runs, at most twice per cycle, and checks
+pre-existing failures one at a time at the base commit.
 
 **Writing style.** Skill text states each rule once in plain wording; no
 shouted capitals or tables of forbidden excuses, which misfire on current
