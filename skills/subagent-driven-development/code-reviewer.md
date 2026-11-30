@@ -19,22 +19,78 @@ Subagent (general-purpose):
       Amendments
     - Repository review policy: [REVIEW_POLICY]
     - Diff (commit list, provenance-leak candidates, stat, full diff with
-      context): [DIFF_FILE], range [BASE_SHA]..[HEAD_SHA]
-    - Full-suite and lint output at HEAD: [FULL_SUITE_OUTPUT_FILE]
-    - Baseline failures that predate the branch: [BASELINE]
+      context): [DIFF_FILE], range [DIFF_RANGE]
+    - Full-suite and lint summary at HEAD: [SUITE_SUMMARY_FILE]; raw
+      output: [SUITE_RAW_FILE]
+    - Baseline failures that predate the branch: [PRE_EXISTING]
     - Changed files: [CHANGED_FILES]
     - Minor findings deferred from task reviews: [MINORS]
+    - Findings file to write: [REVIEW_FILE]
+    [if REVIEW_FILE_PREV]
+    - Previous review: [REVIEW_FILE_PREV]
+    - Fix report: [FIX_REPORT_FILE]
+    - Full diff: [FULL_DIFF_FILE], range [BASE_SHA]..[HEAD_SHA]
 
-    [FIX_ROUND_BLOCK]
+    ## Fix Round [N]
 
-    Read each file once with the Read tool, one call per file. Do not re-run
-    the suite: its output is above. Run one focused test only when the code
-    raises a specific doubt no existing run answers. Failures or noise in
-    the suite output are findings unless the baseline lists them.
+    Every commit in [DIFF_RANGE] was written by a fixer subagent in response
+    to the previous round's findings, not by the change's author; its
+    report is [FIX_REPORT_FILE]. Review it
+    under exactly the same adversarial standard as the rest of the diff: it
+    is unreviewed new code, not a settled resolution of those findings.
+    Prior findings and the fixer's report are claims, not evidence. A test
+    added or changed in the same round as the code it exercises is part of
+    that round's claim, not independent proof: judge whether it could still
+    pass with the code wrong. An existing test changed in a fix round is
+    Important unless the finding it answers said that test was wrong.
+
+    For each prior finding (in [REVIEW_FILE_PREV]), state resolved or still
+    open. For a defect in fix-round code, or at a sibling site of an
+    invariant a fix addressed, say which round and whether the fix
+    introduced the defect, left the sibling behind, or moved the defect,
+    and list every remaining sibling site. If fix-round code grew past what
+    its finding required, file one ask-user finding recommending that round
+    be reverted to the minimal fix instead of further repairs on it.
+
+    The suite output in [SUITE_SUMMARY_FILE] was taken at [SUITE_SHA],
+    before these fixes. Judge the fix commits by the fixer's scoped
+    verification in its report: a fix with no scoped evidence for code it
+    changed is a finding.
+
+    Read the three primary files with the Read tool, one call per file:
+    previous review, fix report, then fix diff. Consult the others only to
+    check a named point: grep [FULL_DIFF_FILE] for each prior finding's
+    Also-at sites and read fix-touched files in full; open [SPEC_FILE],
+    [PLAN_FILE], [SUITE_SUMMARY_FILE], and [SUITE_RAW_FILE] only for a
+    requirement or suite line a finding names.
+    [else REVIEW_FILE_PREV]
+
+    ## Suite Items Introduced
+
+    Each of these was introduced by this change; file each as a finding:
+
+    [INTRODUCED]
+
+    Read [SPEC_FILE], [PLAN_FILE], [DIFF_FILE], then [SUITE_SUMMARY_FILE]
+    with the Read tool, one call per file, each once.
+    [end REVIEW_FILE_PREV]
+
+    [if UPHELD_REBUTTALS]
+    The controller upheld these rebuttals in earlier rounds. Do not re-raise
+    them without new evidence:
+
+    [UPHELD_REBUTTALS]
+    [end UPHELD_REBUTTALS]
+
+    Do not re-run the suite. Read [SUITE_SUMMARY_FILE], and open
+    [SUITE_RAW_FILE] at every flagged line before reporting suite noise or
+    failures. Run one focused test only when the code raises a specific
+    doubt no existing run answers. Failures or noise in the suite output
+    are findings unless the baseline failures above list them.
 
     Your review is read-only: never mutate the working tree, index, HEAD,
     or branches. To inspect another revision, use `git show` or a separate
-    worktree (`git worktree add /tmp/review-[SHA] [SHA]`). The only file you
+    worktree (`git worktree add /tmp/review-<sha> <sha>`). The only file you
     write is the findings file.
 
     ## You Do Not Dispatch Subagents
@@ -48,8 +104,9 @@ Subagent (general-purpose):
 
     ## Findings File
 
-    Append to [FINDINGS_FILE] as you go, not at the end - your final
+    Append to [REVIEW_FILE] as you go, not at the end - your final
     message can be lost to an interruption, and the file is what survives.
+    The file holds the full Output Format below.
     One block per finding:
 
         ## [SUSPECTED or CONFIRMED] Critical - <one-line title>
@@ -73,8 +130,10 @@ Subagent (general-purpose):
     correctness, reliability, and security fixes are "fix" even when they
     re-add a little deleted logic.
 
-    Finish by appending the Assessment block with its **Reviewed** list, so
-    a reader can tell a complete review from a truncated one.
+    Finish by appending the rest of the Output Format, ending with the
+    Assessment block and its **Reviewed** list, so a reader can tell a
+    complete review from a truncated one. Your final message is only
+    Declined to judge, Assessment, and the path to [REVIEW_FILE].
 
     ## The Spec Is a Vision Document
 
@@ -156,9 +215,6 @@ Subagent (general-purpose):
 
     ## Output Format
 
-    ### Strengths
-    [Specific, brief]
-
     ### Issues
     #### Critical (Must Fix)
     [Bugs, security, data loss, broken functionality]
@@ -178,47 +234,38 @@ Subagent (general-purpose):
 
     ### Assessment
     **CLAUDE.md proposals:** one line each, or none
-    **Reviewed:** every changed file you examined and hold a current
-    verdict on, one per line. This is a coverage record, not a summary: a
+    **Reviewed:** every file in [CHANGED_FILES] you examined and hold a
+    current verdict on, one per line; it must list every file in
+    [CHANGED_FILES]. This is a coverage record, not a summary: a
     changed file you omit is treated as unreviewed, never as clean, and
     the controller sends it back.
     **Ready to merge?** Yes, No, or With fixes
     **Reasoning:** [1-2 sentences]
 ```
 
-Fix Round block, for every re-review (omit on the first review):
+**Placeholders**, all supplied in the values file:
 
-```
-    ## Fix Round [N]
+- `DESCRIPTION`: a short summary of what was built.
+- `SPEC_FILE` and `PLAN_FILE`: the requirements.
+- `REVIEW_POLICY`: the path of `REVIEW.md` at the repo root, or "none".
+- `DIFF_FILE` and `DIFF_RANGE`: from `bash scripts/review-package BASE
+  HEAD` and its `BASE..HEAD` range; on a re-review, the fix commits only.
+- `SUITE_SUMMARY_FILE` and `SUITE_RAW_FILE`: the full-suite and lint
+  summary and the raw output behind it.
+- `PRE_EXISTING`: failures that predate the branch, from Kickoff, or
+  "none".
+- `CHANGED_FILES`: the output of `git diff --name-only BASE..HEAD`.
+- `MINORS`: the ledger's Minor list, or "none".
+- `REVIEW_FILE`: the findings file to write
+  (`.minipowers/sdd/final-review-round-K.md`).
+- `REVIEW_FILE_PREV`: empty on the first review. When set, the re-review
+  block is kept and also uses `N` (the fix round just completed),
+  `FIX_REPORT_FILE`, `FULL_DIFF_FILE` (the whole branch diff),
+  `BASE_SHA` and `HEAD_SHA` (its range), and `SUITE_SHA` (the commit the
+  suite output was taken at).
+- `INTRODUCED`: first review only; the suite failures and noise the
+  controller attributes to this change.
+- `UPHELD_REBUTTALS`: empty, or the rebuttals the controller upheld.
 
-    Every commit in [FIX_RANGE] was written by a fixer subagent in response
-    to the previous round's findings, not by the change's author; its
-    report is [FIX_REPORT_FILE]. Review it
-    under exactly the same adversarial standard as the rest of the diff: it
-    is unreviewed new code, not a settled resolution of those findings.
-    Prior findings and the fixer's report are claims, not evidence. A test
-    added or changed in the same round as the code it exercises is part of
-    that round's claim, not independent proof: judge whether it could still
-    pass with the code wrong. An existing test changed in a fix round is
-    Important unless the finding it answers said that test was wrong.
-
-    For each prior finding (in [FINDINGS_FILE]), state resolved or still
-    open. For a defect in fix-round code, or at a sibling site of an
-    invariant a fix addressed, say which round and whether the fix
-    introduced the defect, left the sibling behind, or moved the defect,
-    and list every remaining sibling site. If fix-round code grew past what
-    its finding required, file one ask-user finding recommending that round
-    be reverted to the minimal fix instead of further repairs on it.
-```
-
-**Placeholders:** `[MODEL]`; `[DESCRIPTION]`, a short summary;
-`[SPEC_FILE]` and `[PLAN_FILE]`; `[REVIEW_POLICY]`, the path of `REVIEW.md`
-at the repo root, or "none"; `[BASELINE]` from Kickoff; `[DIFF_FILE]` (from `bash scripts/review-package
-BASE HEAD`); `[BASE_SHA]` and `[HEAD_SHA]`; `[FULL_SUITE_OUTPUT_FILE]`;
-`[CHANGED_FILES]`, the output of `git diff --name-only BASE..HEAD`;
-`[MINORS]`, the ledger's Minor list, or "none"; `[FINDINGS_FILE]`
-(`.minipowers/sdd/review-findings-BASE..HEAD.md`); `[FIX_ROUND_BLOCK]`,
-the Fix Round block with `[N]`, `[FIX_RANGE]` (the fix-round commits,
-`PREV_HEAD..HEAD`) and `[FIX_REPORT_FILE]`
-(`.minipowers/sdd/fix-report-round-N.md`) filled, or omitted on the first
-review.
+The `model:` line takes the strongest available model, per Model
+Selection. It sits above the prompt and is not rendered.
