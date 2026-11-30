@@ -75,6 +75,8 @@ dispatch: `implementer-prompt.md`, `task-reviewer-prompt.md`,
   into a brief file.
 - `review-package` writes a review file for a commit range: provenance
   leak candidates, commit list, stat, and the diff with wide context.
+- `run-suite` runs the full suite's commands and writes the raw output plus a
+  mechanical summary.
 
 **Invariant:** `task-brief` and `review-package` resolve the workspace
 only through `sdd-workspace`, so the location has one definition.

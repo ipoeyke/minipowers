@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# Run a project's suite and lint commands in order from the repo root, save
+# the combined output, and write a short mechanical summary beside it.
+#
+# Usage: run-suite RAW_OUT CMD [CMD...]
+# Summary: RAW_OUT with a trailing .txt replaced by -summary.md, else
+# RAW_OUT plus -summary.md. Exit 0 all commands passed, 1 any failed,
+# 2 usage error.
+set -euo pipefail
+
+if [ $# -lt 2 ]; then
+  echo "usage: run-suite RAW_OUT CMD [CMD...]" >&2
+  exit 2
+fi
+
+raw=$1
+shift
+[ -d "$(dirname "$raw")" ] || { echo "no such directory: $(dirname "$raw")" >&2; exit 2; }
+
+case $raw in
+  *.txt) summary=${raw%.txt}-summary.md ;;
+  *) summary=$raw-summary.md ;;
+esac
+
+cd "$(git rev-parse --show-toplevel)"
+: >"$raw"
+
+failed=0
+total=0
+commands=
+for cmd in "$@"; do
+  total=$((total + 1))
+  printf '### $ %s\n' "$cmd" >>"$raw"
+  # A failing command must not abort the loop, so capture its status here.
+  if bash -c "$cmd" >>"$raw" 2>&1; then code=0; else code=$?; fi
+  printf '### exit %s\n' "$code" >>"$raw"
+  [ "$code" -eq 0 ] || failed=$((failed + 1))
+  commands="$commands- exit $code: \`$cmd\`
+"
+done
+
+lines=$(wc -l <"$raw" | tr -d ' ')
+
+{
+  printf '# Suite summary\n\n## Commands\n%s\n' "$commands"
+  printf 'Raw output: %s, %s lines.\n\n## Flags\n' "$raw" "$lines"
+  awk '
+    BEGIN { n = split("warning deprecat error fail skip", cls, " ") }
+    /^### \$ / || /^### exit / { next }
+    {
+      line = tolower($0)
+      for (i = 1; i <= n; i++) {
+        if (index(line, cls[i]) == 0) continue
+        count[i]++
+        if (count[i] <= 50) list[i] = list[i] (count[i] > 1 ? ", " : "") NR
+      }
+    }
+    END {
+      for (i = 1; i <= n; i++) {
+        if (count[i] == 0) { printf "- %s: 0\n", cls[i]; continue }
+        more = count[i] > 50 ? " and " (count[i] - 50) " more" : ""
+        printf "- %s: %d (lines %s%s)\n", cls[i], count[i], list[i], more
+      }
+    }
+  ' "$raw"
+  printf '\n## Tail\n~~~~\n'
+  tail -n 20 "$raw"
+  printf '~~~~\n'
+} >"$summary"
+
+echo "wrote $raw: $lines lines; summary $summary; $failed of $total commands failed"
+[ "$failed" -eq 0 ] || exit 1
