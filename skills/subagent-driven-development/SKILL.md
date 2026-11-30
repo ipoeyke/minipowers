@@ -43,7 +43,7 @@ digraph process {
         "Mark task complete in todos and ledger" [shape=box];
     }
 
-    "Kickoff: reset workspace, baseline" [shape=box];
+    "Kickoff: reset workspace, toolchain check" [shape=box];
     "Read plan, note global constraints, create todos" [shape=box];
     "Pre-flight plan review" [shape=box];
     "More tasks remain?" [shape=diamond];
@@ -51,7 +51,7 @@ digraph process {
     "Light: squash to one commit" [shape=box];
     "Push branch, open draft PR" [shape=box style=filled fillcolor=lightgreen];
 
-    "Kickoff: reset workspace, baseline" -> "Read plan, note global constraints, create todos";
+    "Kickoff: reset workspace, toolchain check" -> "Read plan, note global constraints, create todos";
     "Read plan, note global constraints, create todos" -> "Pre-flight plan review";
     "Pre-flight plan review" -> "Dispatch implementer (./implementer-prompt.md)";
     "Dispatch implementer (./implementer-prompt.md)" -> "Implementer asks questions?";
@@ -83,10 +83,16 @@ intent, spec, and plan are already on the branch; this skill adds code.
 3. Clear earlier runs' artifacts: `bash scripts/sdd-workspace --reset`. Stale
    briefs, diffs, and reports otherwise surface in reviewers' greps.
 4. Record the base SHA (`git rev-parse HEAD`, the plan commit) and run a
-   **baseline**: each verification command the project defines (tests,
-   lint, type-check) once, recording pass/fail with a one-line summary of
-   each failure. It proves the toolchain resolves and tells every later
-   dispatch which failures predate it.
+   **toolchain check**: one test file, plus lint and type-check scoped to
+   the existing files in the plan's Files that change list (whole-repo
+   only where the tool takes no paths). The test file is the first
+   existing test file in that list, else the existing test file closest
+   in the tree to the first listed source file; with no tests, skip.
+   Commands come from the plan's Proof and `Run:` lines and the project's
+   documented commands. Record the result or the skip under `Toolchain`
+   in the ledger. It proves the toolchain resolves; failures that predate
+   the change are found one at a time as they surface (see Pre-existing
+   Failures).
 
 ## Pre-Flight Plan Review
 
@@ -112,6 +118,35 @@ is re-dispatched on Opus. Always set the model explicitly - an omitted
 model inherits your session's, often the most expensive. If the lineup
 changes, map by tier.
 
+## Dispatching
+
+Every role is dispatched the same way:
+
+1. Get the workspace path from `bash scripts/sdd-workspace`.
+2. Write the values file `<workspace>/prompt-<role>-<key>-values.md`, one
+   `=== NAME ===` header line per placeholder with its value below. Fill
+   each role's values from the notes under its template's prompt block;
+   the sections below say which file names and keys to use and which
+   values change by round. Every name used in an `[if NAME]` must still be
+   defined, empty when the block should drop.
+3. Run `bash scripts/render-prompt <template> <values>
+   <workspace>/prompt-<role>-<key>.md`. Exit 3 lists every name to fix.
+4. Dispatch with description and model set per Model Selection and the
+   prompt "Read `<path>` in full with the Read tool, then follow it."
+
+Roles are `implementer`, `task-reviewer`, `fixer`, and `final-reviewer`
+(template `code-reviewer.md`). Keys are `task-N` (heavy implementer),
+`task-N-round-K` (a task review or fix round), `final-round-K`,
+`escalation-round-K`, and `plan` (the light implementer).
+
+The files a dispatch writes are named by round, from 1: reviews
+`task-N-review-round-K.md`, `escalation-review-round-K.md`, and
+`final-review-round-K.md`; fix reports `task-N-fix-round-K.md`,
+`escalation-fix-round-K.md`, and `final-fix-round-K.md`. A fixer's key and
+report carry the round of the review it answers.
+
+`PRE_EXISTING` is the ledger's Pre-existing list, or `none`.
+
 ## Dispatching an Implementer
 
 **Heavy:** run `bash scripts/task-brief PLAN_FILE N` (always through
@@ -119,15 +154,17 @@ changes, map by tier.
 to a file and prints the path. **Light:** the plan file itself is the
 brief - the implementer works every task in order, committing after each.
 
-Fill [implementer-prompt.md](implementer-prompt.md) with:
+Fill [implementer-prompt.md](implementer-prompt.md) (key `task-N`, or
+`plan` on the light tier) with:
 
 - one line on where the task fits;
 - the brief path - the single source of requirements, so exact values
   (numbers, strings, signatures, test cases) appear only there;
-- the baseline, and (heavy) interfaces and decisions from earlier tasks
-  that the brief cannot know, plus your resolution of any ambiguity you
-  noticed;
-- any plan amendment this dispatch must apply (see Plan Amendments);
+- the pre-existing failures, and (heavy) interfaces and decisions from
+  earlier tasks that the brief cannot know, plus your resolution of any
+  ambiguity you noticed;
+- any plan amendment this dispatch must apply (see Plan Amendments),
+  empty when none;
 - the report path, named after the brief (`task-N-brief.md` ->
   `task-N-report.md`; light: `plan-report.md`);
 - the exact Co-Authored-By line from your own session's attribution, or
@@ -138,10 +175,11 @@ accumulated summaries of earlier tasks.
 
 ## Handling Implementer Status
 
-- **DONE:** heavy: run `bash scripts/review-package BASE HEAD` (BASE = the SHA
+- **DONE:** heavy: check any failure the report names per Pre-existing
+  Failures, run `bash scripts/review-package BASE HEAD` (BASE = the SHA
   you recorded before dispatching, never `HEAD~1`, which drops all but the
-  last commit) and dispatch the task reviewer with the printed path. Light:
-  run the escalation check, then go to Final Review.
+  last commit), and dispatch the task reviewer with the printed path as
+  its diff file. Light: run the escalation check, then go to Final Review.
 - **DONE_WITH_CONCERNS:** read the concerns. Resolve correctness or scope
   doubts before review; note observations and proceed.
 - **NEEDS_CONTEXT:** provide it and re-dispatch.
@@ -162,18 +200,30 @@ After the light implementer reports, run `git diff --name-only
 File Structure by more than 3, or when a non-DONE status reports
 ballooning scope or an interface ambiguity the plan did not anticipate.
 Run one task review over the commits so far with the plan as the brief
-and `plan-report.md` as the report, then dispatch any unfinished tasks one
-at a time. Nothing is squashed. Record the switch in the ledger and as a
-plan amendment.
+and `plan-report.md` as the report (key `escalation-round-K`, review file
+`escalation-review-round-K.md`, fix reports `escalation-fix-round-K.md`),
+then dispatch any unfinished tasks one at a time. Nothing is squashed.
+Record the switch in the ledger and as a plan amendment.
+
+## Pre-existing Failures
+
+A red test, lint, or type error a subagent reports it did not cause, and
+every failure in a full run, is checked by running only that test, or that
+file's lint or type-check, in a worktree at the base commit:
+`git worktree add "$(mktemp -d)/base" <BASE>`. Remove the worktree and its
+directory afterward. It sits outside the working tree so test discovery
+never collects it. Record each as `pre-existing` (it fails at BASE too) or
+`introduced` under `Pre-existing` in the ledger before dispatching the
+review.
 
 ## Task Review
 
 Fill [task-reviewer-prompt.md](task-reviewer-prompt.md) with the brief
-path, the report path, the review-package path, the review file it writes
-(`task-N-review.md`, the fixer's findings input), and the global
-constraints that bind the task, copied verbatim (exact values, formats,
-stated relationships between components). The template carries the
-process rules.
+path, the report path, the review-package path and range, the review file
+it writes (`task-N-review-round-K.md`, the fixer's findings input), and
+as `EXTRA_CONSTRAINTS` the constraints that bind the task and are not in
+the brief, copied verbatim (exact values, formats, stated relationships
+between components), or `none`. The template carries the process rules.
 
 - Do not ask the reviewer to re-run tests the implementer ran, and add no
   open-ended directives ("check all uses") without a task-specific reason.
@@ -188,11 +238,14 @@ acting, push back with technical reasoning when one is wrong, and never
 respond performatively ("Great catch!"). If a finding is unclear, get it
 clarified before fixing anything - findings are often related, and partial
 understanding produces wrong fixes. Treat an implementer's rebuttal the
-same way.
+same way. Every rebuttal you uphold goes into `UPHELD_REBUTTALS` for each
+later reviewer and fixer dispatch, one line each: the finding title and
+why it was upheld.
 
 - **Critical and Important:** one fixer with
-  [fixer-prompt.md](fixer-prompt.md) and the complete list, then a
-  re-review by a fresh reviewer. Create `.minipowers/sdd/fix-round` before
+  [fixer-prompt.md](fixer-prompt.md) and the complete list (the round's
+  review file), then a re-review by a fresh reviewer. Each round has its
+  own fix report. Create `.minipowers/sdd/fix-round` before
   the dispatch and delete it as soon as the fixer returns, whatever its
   status, and before you resume a dead one: the plugin's hook denies
   test-file edits while it exists, and ignores a marker older than one
@@ -200,8 +253,9 @@ same way.
   verification evidence is in the report file. A "test change pending"
   entry in that report (a test the finding called wrong, or a new
   reproducing test) is applied after the marker is gone by one more
-  implementer dispatch carrying only that entry, then the re-review covers
-  both commits.
+  implementer dispatch carrying only that entry, whose report path is
+  that round's fix report: say in `CONTEXT` that it appends there and does
+  not overwrite. The re-review then covers both commits.
 - **ask-user:** the reviewer tags a finding ask-user when its smallest
   honest remedy would extend the change (new state, schema, retry or
   persistence machinery, a subsystem), when it contradicts the spec's
@@ -242,14 +296,23 @@ memory and does not record decisions.
 
 A re-review is a fresh dispatch of the same reviewer template; it never
 resumes the reviewer that prescribed the fixes, or it would certify its own
-prescription. Fill the template's Fix Round block with the round number,
-the fix-round commit range, and the fixer's report.
+prescription. For a re-review:
+
+- `REVIEW_FILE_PREV` is the previous round's review file, which keeps the
+  template's re-review block; `N` is the fix round under review.
+- The primary diff is `bash scripts/review-package PREV_HEAD HEAD`, where
+  PREV_HEAD is HEAD when the previous review was dispatched, with its
+  range; `FULL_DIFF_FILE` is a fresh `bash scripts/review-package BASE
+  HEAD`, with `BASE_SHA` and `HEAD_SHA` as its range. `FIX_REPORT_FILE` is
+  that round's fix report.
+- From round 2 onward the final reviewer's `CHANGED_FILES` is the files of
+  the fix range plus every prior finding's Also-at files.
 
 A prior finding is **resolved** only when the re-review says so and reports
 nothing else in that file. Silence or a reworded finding in the same file
 leaves it open. In the final review, a **Reviewed** list that misses a
-changed file is an incomplete review: re-dispatch for exactly the missing
-files and merge, never treat the gap as clean.
+file of `CHANGED_FILES` is an incomplete review: re-dispatch for exactly
+the missing files and merge, never treat the gap as clean.
 
 Stop and ask the human when a re-review finds that fix-round code grew past
 what the finding required (the reviewer recommends reverting the round to a
@@ -266,21 +329,34 @@ the next task while Critical or Important findings are open.
 2. If the branch adds a statistical gate or self-check, run it over ~100
    seeds and report the failure rate; 1-2% failures at default config is a
    defect.
-3. Run the full suite and lint once at HEAD, output to
-   `.minipowers/sdd/full-suite-<head7>.txt`. Failures also present in the
-   baseline are reported, not blockers; anything newly red blocks.
+3. Run the full suite and lint once at HEAD:
+   `bash scripts/run-suite <workspace>/full-suite-<head7>.txt <cmd>...`,
+   each command in its runner's quiet mode where it has one. It writes the
+   raw output there and a summary beside it
+   (`full-suite-<head7>-summary.md`). Exit 1 means a command failed: that
+   is input to the next step, not a stop. Check every failure per
+   Pre-existing Failures: `pre-existing` ones are reported, not blockers;
+   list the `introduced` ones as `INTRODUCED` for round 1, where each
+   becomes a finding.
 4. Run `bash scripts/review-package BASE HEAD` with the base SHA recorded at
    Kickoff.
 5. Dispatch exactly one final reviewer with
-   [code-reviewer.md](code-reviewer.md): the package path, the spec and
-   plan, `REVIEW.md` at the repo root if it exists, the baseline, the
-   full-suite output path, `git diff --name-only BASE..HEAD` as the
-   changed-file list, the ledger's Minor list, and a findings file
-   (`.minipowers/sdd/review-findings-BASE..HEAD.md`).
+   [code-reviewer.md](code-reviewer.md) (key `final-round-1`, review file
+   `final-review-round-1.md`, no `REVIEW_FILE_PREV`), `REVIEW.md` at the
+   repo root as the review policy if it exists, `git diff --name-only
+   BASE..HEAD` as `CHANGED_FILES`, the ledger's Minor list, and the suite
+   summary and raw files from step 3. A re-review's `SUITE_SHA` is the
+   commit of the latest full run.
 6. Findings follow Handling Findings and Re-review Rounds: one fixer with
-   the complete list, reporting to `.minipowers/sdd/fix-report-round-N.md`,
-   then a fresh re-review that receives that report.
-7. If fixes changed code since step 3, run the full suite once more.
+   the complete list (key `final-round-K`, report `final-fix-round-K.md`),
+   then a fresh re-review (key `final-round-K+1`, review file
+   `final-review-round-K+1.md`) that receives that report.
+7. Once the loop converges, if fix rounds changed code since step 3, run
+   the full suite once more. A failure there that the BASE check marks
+   `introduced` becomes a finding for one more fix round whose fixer reruns
+   only the failing and covering tests; no further full run follows. The
+   PR's Validation then states that the last full run preceded the final
+   fix and names the tests rerun.
 8. Run minipowers:verification-before-completion.
 9. **Light, unless escalated (see the ledger):** squash the implementation
    commits onto the plan commit:
@@ -316,6 +392,9 @@ failure is re-dispatching completed tasks. Keep a ledger at
   `Implementation: complete (<base7>..<head7>)`, then one line per review
   round.
 - Record Minor findings under a "Minors" heading as they arrive.
+- Keep a `Toolchain` heading (the Kickoff check's result or skip) and a
+  `Pre-existing` heading (each checked failure, `pre-existing` or
+  `introduced`).
 - Decisions and deviations are not ledger entries: they go to the plan's
   Amendments (committed) and the PR body.
 - After compaction, trust the ledger and `git log` over recollection. If
