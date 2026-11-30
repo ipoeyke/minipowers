@@ -112,4 +112,12 @@ relok=no
 if [ -f sub/logs/out.txt ] && [ ! -e logs ]; then relok=yes; fi
 assert_status relative_raw_out_from_subdirectory "0 yes" "$subrc $relok"
 
+run_suite 'echo x >&2'
+assert_contains stderr_reaches_raw_out "x" "$(printf '%s\n' "$rawc" | grep -x x)"
+
+run_suite 'printf x'
+assert_eq no_trailing_newline_marker_own_line '### $ printf x
+x
+### exit 0' "$rawc"
+
 finish
