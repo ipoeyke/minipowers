@@ -45,7 +45,9 @@ Subagent (general-purpose):
     finding names.
     [else REVIEW_FILE_PREV]
     Read the three files with the Read tool in three separate calls: brief,
-    report, then diff.
+    report, then diff. The diff's context lines are the changed files: read
+    a changed file separately only when a hunk you must judge is cut off,
+    and say so.
     [end REVIEW_FILE_PREV]
 
     [if UPHELD_REBUTTALS]
@@ -60,9 +62,7 @@ Subagent (general-purpose):
     commands for the same range. If the diff file is missing, run
     `git diff [DIFF_RANGE]` yourself.
 
-    The diff's context lines are the changed files: read a changed file
-    separately only when a hunk you must judge is cut off, and say so. Look
-    outside the diff only to check a concrete risk you can name (a changed
+    Look outside the diff only to check a concrete risk you can name (a changed
     lock order, API contract, or shared state justifies checking call
     sites), and name the risk and the check in your report.
 

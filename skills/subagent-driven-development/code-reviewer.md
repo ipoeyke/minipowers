@@ -82,11 +82,12 @@ Subagent (general-purpose):
     [UPHELD_REBUTTALS]
     [end UPHELD_REBUTTALS]
 
-    Do not re-run the suite. Read [SUITE_SUMMARY_FILE], and open
-    [SUITE_RAW_FILE] at every flagged line before reporting suite noise or
-    failures. Run one focused test only when the code raises a specific
-    doubt no existing run answers. Failures or noise in the suite output
-    are findings unless the baseline failures above list them.
+    Do not re-run the suite. Before reporting suite noise or failures,
+    open [SUITE_RAW_FILE] at every flagged line. Run one focused test only
+    when the code raises a specific doubt no existing run answers. Failures
+    or noise in the suite output are findings unless the baseline failures
+    above list them; on a re-review the output predates the fixes, so
+    judge those by the scoped evidence above.
 
     Your review is read-only: never mutate the working tree, index, HEAD,
     or branches. To inspect another revision, use `git show` or a separate
@@ -234,11 +235,10 @@ Subagent (general-purpose):
 
     ### Assessment
     **CLAUDE.md proposals:** one line each, or none
-    **Reviewed:** every file in [CHANGED_FILES] you examined and hold a
-    current verdict on, one per line; it must list every file in
-    [CHANGED_FILES]. This is a coverage record, not a summary: a
-    changed file you omit is treated as unreviewed, never as clean, and
-    the controller sends it back.
+    **Reviewed:** every file under Changed files above, one per line;
+    examine each and hold a current verdict on it. This is a coverage
+    record, not a summary: a changed file you omit is treated as
+    unreviewed, never as clean, and the controller sends it back.
     **Ready to merge?** Yes, No, or With fixes
     **Reasoning:** [1-2 sentences]
 ```
