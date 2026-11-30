@@ -190,8 +190,9 @@ Subagent (general-purpose):
 **Placeholders**, all supplied in the values file:
 
 - `BRIEF_FILE`: from `bash scripts/task-brief`, the same file the
-  implementer read.
-- `REPORT_FILE`: the implementer's report.
+  implementer read; the plan file for the light escalation review.
+- `REPORT_FILE`: the implementer's report; `plan-report.md` for the light
+  escalation review.
 - `DIFF_FILE` and `DIFF_RANGE`: from `bash scripts/review-package BASE
   HEAD` and its `BASE..HEAD` range; on a re-review, the fix commits only.
 - `EXTRA_CONSTRAINTS`: constraints that bind the task and are not in the
@@ -202,11 +203,13 @@ Subagent (general-purpose):
   `.minipowers/sdd/escalation-review-round-K.md` for the light
   escalation review); K counts from 1, and a re-review carries the next
   round.
-- `REVIEW_FILE_PREV`: empty on the first review. When set, the re-review
+- `REVIEW_FILE_PREV`: empty on the first review; on a re-review, the
+  previous round's review file. When set, the re-review
   block is kept and also uses `N` (the round being reviewed),
   `FIX_REPORT_FILE`, `FULL_DIFF_FILE` (the whole task diff), `BASE_SHA`
   and `HEAD_SHA` (its range).
-- `UPHELD_REBUTTALS`: empty, or the rebuttals the controller upheld.
+- `UPHELD_REBUTTALS`: empty, or one line per rebuttal the controller
+  upheld: the finding title and why it was upheld.
 
 The `model:` line takes the model chosen per SKILL.md Model Selection. It
 sits above the prompt and is not rendered.

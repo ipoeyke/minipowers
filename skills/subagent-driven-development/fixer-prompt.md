@@ -126,13 +126,15 @@ Subagent (general-purpose):
   `.minipowers/sdd/escalation-fix-round-K.md`, or
   `.minipowers/sdd/final-fix-round-K.md`); K is the round of the review
   it answers.
-- `TEST_COMMANDS`: the covering tests, from the brief or plan.
+- `TEST_COMMANDS`: the covering tests, from the brief or plan; after a red
+  full run, also the failing tests.
 - `PRE_EXISTING`: the ledger entries marked `pre-existing` (never an
   `introduced` one), or "none".
 - `TRAILER`: the controller's exact Co-Authored-By line.
 - `AMENDMENT`: empty, or the Plan Amendment entry to append; the block
   also uses `PLAN_PATH`.
-- `UPHELD_REBUTTALS`: empty, or the rebuttals the controller upheld.
+- `UPHELD_REBUTTALS`: empty, or one line per rebuttal the controller
+  upheld: the finding title and why it was upheld.
 
 The `model:` line takes the model chosen per SKILL.md Model Selection. It
 sits above the prompt and is not rendered.

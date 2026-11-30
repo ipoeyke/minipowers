@@ -173,16 +173,22 @@ Subagent (general-purpose):
 - `TASK`: heavy only, `Task N: <name>`.
 - `PLAN_PATH`: the plan file; light tier, and the Plan Amendment block.
 - `BRIEF_FILE`: heavy, the task brief from `bash scripts/task-brief`;
-  light, the plan file.
-- `CONTEXT`: where this fits; interfaces and decisions from earlier work
-  that the brief cannot know; resolutions of ambiguities the controller
-  noticed.
+  light, the plan file. It is the single source of requirements, so exact
+  values (numbers, strings, signatures, test cases) appear only there.
+- `CONTEXT`: one line on where this task fits; interfaces and decisions
+  from earlier tasks that the brief cannot know; resolutions of
+  ambiguities the controller noticed. Never accumulated summaries of
+  earlier tasks.
 - `PRE_EXISTING`: a one-line summary of each ledger entry marked
   `pre-existing` (never an `introduced` one), or "none".
 - `DIRECTORY`: the working tree.
 - `TRAILER`: the exact Co-Authored-By line from the controller's own
   session attribution.
-- `REPORT_FILE`: where the implementer writes its report.
+- `REPORT_FILE`: where the implementer writes its report, named after the
+  brief (`task-N-brief.md` -> `task-N-report.md`; light:
+  `plan-report.md`). For a test-change dispatch that carries only a fix
+  report's "test change pending" entry, that round's fix report, with
+  `CONTEXT` saying it appends there and does not overwrite.
 - `AMENDMENT`: empty, or the entry to append to the plan (what changed,
   why, which task, the human ruling if any); the block also uses
   `PLAN_PATH`.

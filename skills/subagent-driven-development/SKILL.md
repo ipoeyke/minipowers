@@ -139,10 +139,12 @@ Roles are `implementer`, `task-reviewer`, `fixer`, and `final-reviewer`
 `escalation-round-K`, and `plan` (the light implementer); K is the
 round in the matching file names.
 
-`PRE_EXISTING` comes from the ledger's Pre-existing entries. The review
-and report file names, `CHANGED_FILES`, `N`, and `SUITE_SHA` are defined
-in the notes under each prompt block, which also say how they vary by
-round.
+Every value is defined once, in the notes under its prompt block, which
+also say how it varies by round. This file names only where you get it:
+`PRE_EXISTING` from the ledger's Pre-existing entries, `INTRODUCED` from
+the BASE checks, `CONTEXT` and `EXTRA_CONSTRAINTS` from what you know
+across tasks and the plan's Global Constraints, `TRAILER` from your own
+session attribution, `AMENDMENT` from Plan Amendments.
 
 ## Dispatching an Implementer
 
@@ -151,23 +153,10 @@ round.
 to a file and prints the path. **Light:** the plan file itself is the
 brief - the implementer works every task in order, committing after each.
 
-Fill [implementer-prompt.md](implementer-prompt.md) with:
-
-- one line on where the task fits;
-- the brief path - the single source of requirements, so exact values
-  (numbers, strings, signatures, test cases) appear only there;
-- the pre-existing failures, and (heavy) interfaces and decisions from
-  earlier tasks that the brief cannot know, plus your resolution of any
-  ambiguity you noticed;
-- any plan amendment this dispatch must apply (see Plan Amendments),
-  empty when none;
-- the report path, named after the brief (`task-N-brief.md` ->
-  `task-N-report.md`; light: `plan-report.md`);
-- the exact Co-Authored-By line from your own session's attribution, or
-  subagents substitute their own model name.
-
-A dispatch describes one task, not the session's history: never paste
-accumulated summaries of earlier tasks.
+Fill [implementer-prompt.md](implementer-prompt.md) from its notes. The
+brief is the file `bash scripts/task-brief` printed (light: the plan).
+`TRAILER` must be your own session's line, or subagents substitute their
+own model name.
 
 ## Handling Implementer Status
 
@@ -195,8 +184,9 @@ After the light implementer reports, run `git diff --name-only
 <base>..HEAD | wc -l`. Switch to heavy when the count exceeds the plan's
 File Structure by more than 3, or when a non-DONE status reports
 ballooning scope or an interface ambiguity the plan did not anticipate.
-Run one task review over the commits so far with the plan as the brief
-and `plan-report.md` as the report, then dispatch any unfinished tasks one at a time. Nothing is squashed.
+Run one task review over the commits so far (its brief and report per
+the task reviewer's notes), then dispatch any unfinished tasks one at a
+time. Nothing is squashed.
 Record the switch in the ledger and as a plan amendment.
 
 ## Pre-existing Failures
@@ -220,12 +210,9 @@ still imports the main checkout's code.
 
 ## Task Review
 
-Fill [task-reviewer-prompt.md](task-reviewer-prompt.md) with the brief
-path, the report path, the review-package path and range, the review file
-it writes (the fixer's findings input), and
-as `EXTRA_CONSTRAINTS` the constraints that bind the task and are not in
-the brief, copied verbatim (exact values, formats, stated relationships
-between components), or `none`. The template carries the process rules.
+Fill [task-reviewer-prompt.md](task-reviewer-prompt.md) from its notes.
+`EXTRA_CONSTRAINTS` come from the plan's Global Constraints that the
+brief lacks. The template carries the process rules.
 
 - Do not ask the reviewer to re-run tests the implementer ran, and add no
   open-ended directives ("check all uses") without a task-specific reason.
@@ -241,8 +228,7 @@ respond performatively ("Great catch!"). If a finding is unclear, get it
 clarified before fixing anything - findings are often related, and partial
 understanding produces wrong fixes. Treat an implementer's rebuttal the
 same way. Every rebuttal you uphold goes into `UPHELD_REBUTTALS` for each
-later reviewer and fixer dispatch, one line each: the finding title and
-why it was upheld.
+later reviewer and fixer dispatch.
 
 - **Critical and Important:** one fixer with
   [fixer-prompt.md](fixer-prompt.md) and the complete list (the round's
@@ -254,9 +240,9 @@ why it was upheld.
   verification evidence is in the report file. A "test change pending"
   entry in that report (a test the finding called wrong, or a new
   reproducing test) is applied after the marker is gone by one more
-  implementer dispatch carrying only that entry, whose report path is
-  that round's fix report: say in `CONTEXT` that it appends there and does
-  not overwrite. The re-review then covers both commits.
+  implementer dispatch carrying only that entry (its `REPORT_FILE` and
+  `CONTEXT` per the implementer notes). The re-review then covers both
+  commits.
 - **ask-user:** the reviewer tags a finding ask-user when its smallest
   honest remedy would extend the change (new state, schema, retry or
   persistence machinery, a subsystem), when it contradicts the spec's
@@ -337,22 +323,22 @@ the next task while Critical or Important findings are open.
    (`full-suite-<head7>-summary.md`). Exit 1 means a command failed: that
    is input to the next step, not a stop. Check every failure per
    Pre-existing Failures: `pre-existing` ones are reported, not blockers;
-   list the `introduced` ones as `INTRODUCED` for round 1, where each
+   the `introduced` ones become `INTRODUCED` for round 1, where each
    becomes a finding.
 4. Run `bash scripts/review-package BASE HEAD` with the base SHA recorded at
    Kickoff.
 5. Dispatch exactly one final reviewer with
-   [code-reviewer.md](code-reviewer.md) (round 1, `REVIEW_FILE_PREV` empty), `REVIEW.md` at the
-   repo root as the review policy if it exists, `CHANGED_FILES` per its
-   notes, the ledger's Minor list, and the suite summary and raw files
-   from step 3.
+   [code-reviewer.md](code-reviewer.md) (round 1) from its notes:
+   `REVIEW.md` at the repo root as the review policy if it exists, the
+   ledger's Minor list, and the suite summary and raw files from step 3.
 6. Findings follow Handling Findings and Re-review Rounds: one fixer with
    the complete list, then a fresh re-review that receives that report.
 7. Once the loop converges, if fix rounds changed code since step 3, run
    the full suite once more. A failure there that the BASE check marks
    `introduced` is written by you, as a finding in the finding-block format,
    into the next round's final review file; that round's fixer (its key
-   and fix report) reruns only the failing and covering tests, the usual
+   and fix report) reruns only the failing tests and the covering tests
+   (`TEST_COMMANDS`), the usual
    fresh re-review of the fix range follows, and no further full run
    follows. The PR's Validation then states that the last full run preceded the final
    fix and names the tests rerun.

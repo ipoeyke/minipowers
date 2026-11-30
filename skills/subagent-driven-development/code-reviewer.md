@@ -254,7 +254,7 @@ Subagent (general-purpose):
 - `DIFF_FILE` and `DIFF_RANGE`: from `bash scripts/review-package BASE
   HEAD` and its `BASE..HEAD` range; on a re-review, the fix commits only.
 - `SUITE_SUMMARY_FILE` and `SUITE_RAW_FILE`: the full-suite and lint
-  summary and the raw output behind it.
+  summary and the raw output behind it, of the latest full run.
 - `PRE_EXISTING`: the ledger entries marked `pre-existing` (never an
   `introduced` one), or "none".
 - `CHANGED_FILES`: on round 1, the output of `git diff --name-only
@@ -264,14 +264,16 @@ Subagent (general-purpose):
 - `REVIEW_FILE`: the findings file to write
   (`.minipowers/sdd/final-review-round-K.md`); K counts from 1, and a
   re-review carries the next round.
-- `REVIEW_FILE_PREV`: empty on the first review. When set, the re-review
+- `REVIEW_FILE_PREV`: empty on the first review; on a re-review, the
+  previous round's review file. When set, the re-review
   block is kept and also uses `N` (the fix round just completed),
   `FIX_REPORT_FILE`, `FULL_DIFF_FILE` (the whole branch diff),
   `BASE_SHA` and `HEAD_SHA` (its range), and `SUITE_SHA` (the commit of the
   latest full run, where the suite output was taken).
-- `INTRODUCED`: first review only; the suite failures and noise the
-  controller attributes to this change.
-- `UPHELD_REBUTTALS`: empty, or the rebuttals the controller upheld.
+- `INTRODUCED`: first review only; the failures the BASE check marked
+  `introduced`, or "none".
+- `UPHELD_REBUTTALS`: empty, or one line per rebuttal the controller
+  upheld: the finding title and why it was upheld.
 
 The `model:` line takes the strongest available model, per Model
 Selection. It sits above the prompt and is not rendered.
