@@ -22,7 +22,7 @@ case $raw in
   *) summary=$raw-summary.md ;;
 esac
 
-cd "$(git rev-parse --show-toplevel)"
+root=$(git rev-parse --show-toplevel)
 : >"$raw"
 
 failed=0
@@ -32,7 +32,7 @@ for cmd in "$@"; do
   total=$((total + 1))
   printf '### $ %s\n' "$cmd" >>"$raw"
   # A failing command must not abort the loop, so capture its status here.
-  if bash -c "$cmd" >>"$raw" 2>&1; then code=0; else code=$?; fi
+  if (cd "$root" && bash -c "$cmd") >>"$raw" 2>&1; then code=0; else code=$?; fi
   printf '### exit %s\n' "$code" >>"$raw"
   [ "$code" -eq 0 ] || failed=$((failed + 1))
   commands="$commands- exit $code: \`$cmd\`
