@@ -25,9 +25,8 @@ else
   out="$dir/task-${n}-brief.md"
 fi
 
-# One pass tracks code fences so a heading or rule inside a fence is text.
-# The brief is the plan's Global Constraints section (when present), then the
-# task text, each ending at a heading of its level or higher or a --- rule.
+# One pass tracks code fences, so a heading or rule inside a fence is text.
+# The brief is the Global Constraints section (if any) then the task text.
 awk -v n="$n" '
   function level(s) { match(s, /^#+/); return RLENGTH }
   function fence_open(s,   c, k) {
