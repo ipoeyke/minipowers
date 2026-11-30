@@ -177,8 +177,8 @@ Subagent (general-purpose):
 - `CONTEXT`: where this fits; interfaces and decisions from earlier work
   that the brief cannot know; resolutions of ambiguities the controller
   noticed.
-- `PRE_EXISTING`: a one-line summary of each failure the BASE check marked
-  `pre-existing`, or "none".
+- `PRE_EXISTING`: a one-line summary of each ledger entry marked
+  `pre-existing` (never an `introduced` one), or "none".
 - `DIRECTORY`: the working tree.
 - `TRAILER`: the exact Co-Authored-By line from the controller's own
   session attribution.

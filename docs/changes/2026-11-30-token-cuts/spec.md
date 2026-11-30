@@ -49,7 +49,10 @@ Consulted: no policy skills exist in this repository or its plugin. None.
    place: with a clean tree (`git status --porcelain` empty), `git switch
    --detach BASE`, run the check, and return with `git switch -`. A
    failure is `pre-existing` only when the same test fails the same way at
-   BASE; anything else is `introduced`. Results go to the ledger under a
+   BASE; anything else is `introduced`. When `git diff --name-only BASE..HEAD`
+   touches a dependency manifest, lockfile, or build config, the BASE run
+   is skipped and each failure is `introduced`, because the switch keeps
+   the branch's installed dependencies. Results go to the ledger under a
    `Pre-existing` heading; the final reviewer's `[BASELINE]` value is that
    list, or `none`.
 3. **The full suite runs at most twice per cycle.** Final Review step 3
@@ -144,7 +147,7 @@ Consulted: no policy skills exist in this repository or its plugin. None.
     runs once per change.
 13a. **Implementer and fixer pre-existing input.** The templates'
     Baseline section becomes Known pre-existing failures: the ledger's
-    `Pre-existing` list so far, or `none`, plus the rule from Open
+    entries marked `pre-existing` so far, or `none`, plus the rule from Open
     questions (report a red test you did not cause as a concern; do not
     fix it).
 

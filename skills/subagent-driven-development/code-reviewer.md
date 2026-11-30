@@ -255,19 +255,20 @@ Subagent (general-purpose):
   HEAD` and its `BASE..HEAD` range; on a re-review, the fix commits only.
 - `SUITE_SUMMARY_FILE` and `SUITE_RAW_FILE`: the full-suite and lint
   summary and the raw output behind it.
-- `PRE_EXISTING`: the failures the BASE check marked `pre-existing`, or
-  "none".
+- `PRE_EXISTING`: the ledger entries marked `pre-existing` (never an
+  `introduced` one), or "none".
 - `CHANGED_FILES`: on round 1, the output of `git diff --name-only
   BASE..HEAD`; from round 2, the fix range's files plus every prior
   finding's Also-at files.
 - `MINORS`: the ledger's Minor list, or "none".
 - `REVIEW_FILE`: the findings file to write
-  (`.minipowers/sdd/final-review-round-K.md`).
+  (`.minipowers/sdd/final-review-round-K.md`); K counts from 1, and a
+  re-review carries the next round.
 - `REVIEW_FILE_PREV`: empty on the first review. When set, the re-review
   block is kept and also uses `N` (the fix round just completed),
   `FIX_REPORT_FILE`, `FULL_DIFF_FILE` (the whole branch diff),
-  `BASE_SHA` and `HEAD_SHA` (its range), and `SUITE_SHA` (the commit the
-  suite output was taken at).
+  `BASE_SHA` and `HEAD_SHA` (its range), and `SUITE_SHA` (the commit of the
+  latest full run, where the suite output was taken).
 - `INTRODUCED`: first review only; the suite failures and noise the
   controller attributes to this change.
 - `UPHELD_REBUTTALS`: empty, or the rebuttals the controller upheld.

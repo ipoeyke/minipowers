@@ -126,8 +126,7 @@ Every role is dispatched the same way:
 2. Write the values file `<workspace>/prompt-<role>-<key>-values.md`, one
    `=== NAME ===` header line per placeholder with its value below. Fill
    each role's values from the notes under its template's prompt block;
-   the sections below say which file names and keys to use and which
-   values change by round. Every name used in an `[if NAME]` must still be
+   the keys are listed below. Every name used in an `[if NAME]` must still be
    defined, empty when the block should drop.
 3. Run `bash scripts/render-prompt <template> <values>
    <workspace>/prompt-<role>-<key>.md`. Exit 3 lists every name to fix.
@@ -137,16 +136,13 @@ Every role is dispatched the same way:
 Roles are `implementer`, `task-reviewer`, `fixer`, and `final-reviewer`
 (template `code-reviewer.md`). Keys are `task-N` (heavy implementer),
 `task-N-round-K` (a task review or fix round), `final-round-K`,
-`escalation-round-K`, and `plan` (the light implementer).
+`escalation-round-K`, and `plan` (the light implementer); K is the
+round in the matching file names.
 
-The files a dispatch writes are named by round, from 1: reviews
-`task-N-review-round-K.md`, `escalation-review-round-K.md`, and
-`final-review-round-K.md`; fix reports `task-N-fix-round-K.md`,
-`escalation-fix-round-K.md`, and `final-fix-round-K.md`. A fixer's key and
-report carry the round of the review it answers; a re-review's key and
-review file carry the next round.
-
-`PRE_EXISTING` is the ledger's `pre-existing` entries, or `none`.
+`PRE_EXISTING` comes from the ledger's Pre-existing entries. The review
+and report file names, `CHANGED_FILES`, `N`, and `SUITE_SHA` are defined
+in the notes under each prompt block, which also say how they vary by
+round.
 
 ## Dispatching an Implementer
 
@@ -209,8 +205,14 @@ A red test, lint, or type error a subagent reports it did not cause, and
 every failure in a full run, is checked by running only that test, or that
 file's lint or type-check, in place at BASE: with a clean tree
 (`git status --porcelain` empty), run `git switch --detach <BASE>`, run
-the check, and return with `git switch -`. BASE is the SHA recorded at
-Kickoff, not a task's start. Record each under `Pre-existing` in the
+the check, and return with `git switch -`. If the tree is not clean, or
+either switch fails, stop and ask; before the next dispatch, `git
+branch --show-current` names the feature branch and `git status
+--porcelain` is empty. BASE is the SHA recorded at Kickoff, not a task's
+start. When `git diff --name-only <BASE>..HEAD` touches a dependency
+manifest, lockfile, or build config, skip the BASE run and record each
+failure `introduced`: the switch keeps the branch's installed dependencies
+and build outputs. Record each under `Pre-existing` in the
 ledger before dispatching the review: `pre-existing` only when the same
 test fails the same way at BASE, otherwise `introduced`. A fresh worktree
 is not used: it lacks gitignored dependencies, and an editable install
@@ -298,15 +300,14 @@ resumes the reviewer that prescribed the fixes, or it would certify its own
 prescription. For a re-review:
 
 - `REVIEW_FILE_PREV` is the previous round's review file, which keeps the
-  template's re-review block; `N` is the fix round under review.
+  template's re-review block; `N` is the round number the notes define.
 - The primary diff is `bash scripts/review-package PREV_HEAD HEAD`, where
   PREV_HEAD is HEAD when the previous review was dispatched, with its
   range; `FULL_DIFF_FILE` is a fresh `bash scripts/review-package BASE
   HEAD`, with `BASE_SHA` and `HEAD_SHA` as its range. `FIX_REPORT_FILE` is
   that round's fix report.
-- From round 2 onward the final reviewer's `CHANGED_FILES` is the files of
-  the fix range plus every prior finding's Also-at files, not the whole
-  branch's list.
+- The final reviewer's `CHANGED_FILES` and `SUITE_SHA` follow the notes
+  in code-reviewer.md.
 
 A prior finding is **resolved** only when the re-review says so and reports
 nothing else in that file. Silence or a reworded finding in the same file
@@ -342,10 +343,9 @@ the next task while Critical or Important findings are open.
    Kickoff.
 5. Dispatch exactly one final reviewer with
    [code-reviewer.md](code-reviewer.md) (round 1, `REVIEW_FILE_PREV` empty), `REVIEW.md` at the
-   repo root as the review policy if it exists, `git diff --name-only
-   BASE..HEAD` as `CHANGED_FILES`, the ledger's Minor list, and the suite
-   summary and raw files from step 3. A re-review's `SUITE_SHA` is the
-   commit of the latest full run.
+   repo root as the review policy if it exists, `CHANGED_FILES` per its
+   notes, the ledger's Minor list, and the suite summary and raw files
+   from step 3.
 6. Findings follow Handling Findings and Re-review Rounds: one fixer with
    the complete list, then a fresh re-review that receives that report.
 7. Once the loop converges, if fix rounds changed code since step 3, run

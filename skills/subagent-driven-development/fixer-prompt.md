@@ -122,11 +122,13 @@ Subagent (general-purpose):
 - `REQUIREMENTS_FILE`: the task brief, or the spec and plan for the final
   review.
 - `REPORT_FILE`: this round's fix report, written by the fixer
-  (`.minipowers/sdd/task-N-fix-round-K.md` or
-  `.minipowers/sdd/final-fix-round-K.md`).
+  (`.minipowers/sdd/task-N-fix-round-K.md`,
+  `.minipowers/sdd/escalation-fix-round-K.md`, or
+  `.minipowers/sdd/final-fix-round-K.md`); K is the round of the review
+  it answers.
 - `TEST_COMMANDS`: the covering tests, from the brief or plan.
-- `PRE_EXISTING`: the failures the BASE check marked `pre-existing`, or
-  "none".
+- `PRE_EXISTING`: the ledger entries marked `pre-existing` (never an
+  `introduced` one), or "none".
 - `TRAILER`: the controller's exact Co-Authored-By line.
 - `AMENDMENT`: empty, or the Plan Amendment entry to append; the block
   also uses `PLAN_PATH`.

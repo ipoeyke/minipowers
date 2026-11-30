@@ -198,7 +198,10 @@ Subagent (general-purpose):
   brief, copied verbatim (exact values, formats, stated relationships,
   not process rules), or "none".
 - `REVIEW_FILE`: the review file to write
-  (`.minipowers/sdd/task-N-review-round-K.md`).
+  (`.minipowers/sdd/task-N-review-round-K.md`, or
+  `.minipowers/sdd/escalation-review-round-K.md` for the light
+  escalation review); K counts from 1, and a re-review carries the next
+  round.
 - `REVIEW_FILE_PREV`: empty on the first review. When set, the re-review
   block is kept and also uses `N` (the round being reviewed),
   `FIX_REPORT_FILE`, `FULL_DIFF_FILE` (the whole task diff), `BASE_SHA`
