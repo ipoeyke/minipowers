@@ -7,7 +7,7 @@ shell scripts and one hook that steer a coding session through a fixed
 development flow. Its input is a user's idea in a repository; its output
 is a committed record of that change (intent, spec, plan), the code
 commits, and a draft pull request. It contains no runtime code of its
-own beyond three bash scripts and a hook; everything else is Markdown
+own beyond bash scripts and a hook; everything else is Markdown
 the model reads.
 
 It is not a library, a CLI, or a CI system. It never merges, and it does
@@ -113,8 +113,9 @@ skills; the hook reads no plan, spec or skill file.
 
 ### `tests`
 
-Plain bash tests for the SDD scripts, one `test-*.sh` per script under
-`tests/scripts/` with fixtures beside them. `tests/run` runs them all.
+Plain bash tests for `task-brief`, `run-suite`, `render-prompt`, and the
+rendering of the real templates, under `tests/scripts/` with fixtures
+beside them. `tests/run` runs them all.
 
 ### `docs/changes`
 

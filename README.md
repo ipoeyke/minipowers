@@ -111,7 +111,8 @@ routing, or explicitly (`/minipowers:brainstorming`, etc.).
 ## Development
 
 The bash scripts under `skills/subagent-driven-development/scripts/` have
-plain bash tests in `tests/scripts/`, one `test-*.sh` file per script,
+plain bash tests in `tests/scripts/` covering `task-brief`, `run-suite`,
+`render-prompt`, and the rendering of the real templates,
 sharing helpers from `tests/scripts/lib.sh`. Run all of them with:
 
 ```
