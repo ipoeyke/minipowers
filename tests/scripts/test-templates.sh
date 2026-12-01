@@ -18,6 +18,7 @@ check() {
 check implementer implementer-prompt.md heavy
 check implementer implementer-prompt.md heavy-amendment
 check implementer implementer-prompt.md light
+check implementer implementer-prompt.md test-change
 check task-reviewer task-reviewer-prompt.md first
 check task-reviewer task-reviewer-prompt.md rereview
 check fixer fixer-prompt.md plain

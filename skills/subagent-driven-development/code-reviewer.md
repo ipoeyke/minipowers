@@ -69,7 +69,7 @@ Subagent (general-purpose):
 
     Read [SPEC_FILE], [PLAN_FILE], [DIFF_FILE], then [SUITE_SUMMARY_FILE]
     (the suite output at HEAD) with the Read tool, one call per file, each
-    once.
+    once, plus the review policy file when one is given.
     [end REVIEW_FILE_PREV]
 
     [if UPHELD_REBUTTALS]
@@ -260,7 +260,7 @@ Subagent (general-purpose):
   `introduced` one), or "none".
 - `CHANGED_FILES`: on round 1, the output of `git diff --name-only
   BASE..HEAD`; from round 2, the fix range's files plus every prior
-  finding's Also-at files.
+  finding's File:line and Also-at files.
 - `MINORS`: the ledger's Minor list, or "none"; "none" after round 1.
 - `REVIEW_FILE`: the findings file to write
   (`.minipowers/sdd/final-review-round-K.md`); K counts from 1, and a

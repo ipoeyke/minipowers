@@ -167,8 +167,9 @@ own model name.
   you recorded before dispatching, never `HEAD~1`, which drops all but the
   last commit), and dispatch the task reviewer with the printed path as
   its diff file. Light: run the escalation check, then go to Final Review.
-- **DONE_WITH_CONCERNS:** read the concerns. Resolve correctness or scope
-  doubts before review; note observations and proceed.
+- **DONE_WITH_CONCERNS:** read the concerns. Check any failure they name
+  per Pre-existing Failures. Resolve correctness or scope doubts before
+  review; note observations and proceed.
 - **NEEDS_CONTEXT:** provide it and re-dispatch.
 - **BLOCKED:** add context and re-dispatch on the same model; or move to a
   stronger model if it needs more reasoning; or split the task if it is too
@@ -293,6 +294,10 @@ prescription. For a re-review:
   HEAD`, with `BASE_SHA` and `HEAD_SHA` as its range; BASE is the task's
   (the SHA recorded before its implementer dispatch) for a task re-review
   and the Kickoff BASE for a final re-review.
+- If the fixer committed nothing (PREV_HEAD is HEAD), there is no fix
+  range and `review-package` exits 3: rule on each rebuttal and
+  unresolved item per Handling Findings, and dispatch a re-review only
+  once fix commits exist.
 - The final reviewer's `CHANGED_FILES` and `SUITE_SHA` follow the notes
   in code-reviewer.md.
 

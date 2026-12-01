@@ -14,10 +14,20 @@ Subagent (general-purpose):
 
     ## Brief
 
+    [if TEST_CHANGE]
+    Your only change is this test change from a review fix round. It
+    overrides the rule below against editing an existing test, for the
+    test it names only. The code it covers is already fixed, so there is
+    no red step: apply it, run it with the covering tests, and commit.
+    Read [BRIEF_FILE] for context only; act on none of its other entries.
+
+    [TEST_CHANGE]
+    [else TEST_CHANGE]
     Read [BRIEF_FILE] first. It is your requirements, with the exact values
     to use verbatim.
     [heavy] It holds the task's full text from the plan.
     [light] Work the tasks in order; each task's requirements and tests apply as written.
+    [end TEST_CHANGE]
 
     ## Context
 
@@ -178,8 +188,11 @@ Subagent (general-purpose):
 - `PLAN_PATH`: the plan file; light tier, and the Plan Amendment block.
 - `BRIEF_FILE`: heavy, the task brief from `bash scripts/task-brief`;
   light, the plan file; for a test-change dispatch, the fix report
-  holding the entry. It is the single source of requirements, so exact
-  values (numbers, strings, signatures, test cases) appear only there.
+  holding the entry, read for context only. Otherwise it is the single
+  source of requirements, so exact values (numbers, strings, signatures,
+  test cases) appear only there.
+- `TEST_CHANGE`: empty, except for a test-change dispatch: the fix
+  report's "test change pending" entry, verbatim.
 - `CONTEXT`: one line on where this task fits; interfaces and decisions
   from earlier tasks that the brief cannot know; resolutions of
   ambiguities the controller noticed. Never accumulated summaries of

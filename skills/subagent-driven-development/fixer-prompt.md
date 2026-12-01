@@ -98,6 +98,11 @@ Subagent (general-purpose):
     blocked with the reason - never make fewer edits because you could not
     verify them.
 
+    A failure listed under Known pre-existing failures predates the change:
+    note it in your report and move on. A red test, lint, or type error you
+    did not cause and that is not listed is reported as a concern (name,
+    one-line failure) and not fixed.
+
     Commit with a Conventional Commits subject. Every commit ends with this
     trailer: [TRAILER]
 

@@ -64,6 +64,10 @@ assert_status nested_fence_hides_heading 3 "$status"
 run_brief "$FIXTURES/plan-fences.md" 8
 assert_status tilde_fence_hides_heading 3 "$status"
 
+printf '%s\n' '## Global Constraints  ' '' '- Kept.' '' '### Task 1: One' '' 'Body.' >"$PWD/plan-trailing.md"
+run_brief "$PWD/plan-trailing.md" 1
+assert_contains constraints_heading_trailing_space "- Kept." "$brief"
+
 run_brief "$FIXTURES/plan-no-constraints.md" 1
 assert_status plan_without_constraints_status 0 "$status"
 assert_eq plan_without_constraints "### Task 1: Only

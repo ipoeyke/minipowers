@@ -42,7 +42,8 @@ Subagent (general-purpose):
     only to check a named point: grep [FULL_DIFF_FILE] for each prior
     finding's Also-at sites and read fix-touched files in full; open
     [BRIEF_FILE] and [REPORT_FILE] only for a requirement or claim a
-    finding names.
+    finding names. On a re-review, Parts 1 and 2 apply to the fix range
+    and the prior findings only, and both verdicts cover that scope.
     [else REVIEW_FILE_PREV]
 
     Read the three files with the Read tool in three separate calls: brief,
@@ -205,7 +206,7 @@ Subagent (general-purpose):
   round.
 - `REVIEW_FILE_PREV`: empty on the first review; on a re-review, the
   previous round's review file. When set, the re-review
-  block is kept and also uses `N` (the round being reviewed),
+  block is kept and also uses `N` (the fix round under review),
   `FIX_REPORT_FILE` (the fixer's `REPORT_FILE` for the round under
   review), `FULL_DIFF_FILE` (the whole task diff), `BASE_SHA`
   and `HEAD_SHA` (its range).

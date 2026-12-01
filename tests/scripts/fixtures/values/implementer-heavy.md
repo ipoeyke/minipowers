@@ -15,3 +15,4 @@ The parser feeds the loader added earlier; its entry point is `load_config`.
 Co-Authored-By: Claude <noreply@anthropic.com>
 === REPORT_FILE ===
 .minipowers/sdd/task-7-report.md
+=== TEST_CHANGE ===

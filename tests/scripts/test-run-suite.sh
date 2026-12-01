@@ -104,6 +104,9 @@ rawonly=$?
 assert_status usage_exits_2 "2 2" "$noargs $rawonly"
 bash "$SCRIPTS/run-suite" "$PWD/missing-dir/raw.txt" true >/dev/null 2>&1
 assert_status missing_raw_directory_exits_2 2 "$?"
+new_tmp
+(cd "$_tmp" && GIT_CEILING_DIRECTORIES=$(dirname "$_tmp") bash "$SCRIPTS/run-suite" "$_tmp/raw.txt" true >/dev/null 2>&1)
+assert_status outside_git_repository_exits_2 2 "$?"
 
 mkdir -p sub/logs
 (cd sub && bash "$SCRIPTS/run-suite" logs/out.txt true >/dev/null 2>&1)

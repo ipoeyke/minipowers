@@ -53,8 +53,8 @@ Consulted: no policy skills exist in this repository or its plugin. None.
    touches a dependency manifest, lockfile, or build config, the BASE run
    is skipped and each failure is `introduced`, because the switch keeps
    the branch's installed dependencies. Results go to the ledger under a
-   `Pre-existing` heading; the final reviewer's `[BASELINE]` value is that
-   list, or `none`.
+   `Pre-existing` heading; the final reviewer's `[PRE_EXISTING]` value is
+   that list's `pre-existing` entries, or `none`.
 3. **The full suite runs at most twice per cycle.** Final Review step 3
    runs it once before the first final review. Step 7 runs it once after
    the fix loop converges, and only if fix rounds changed code. Fix
@@ -272,7 +272,7 @@ Consulted: no policy skills exist in this repository or its plugin. None.
     27's script list stands.
 33. **A red step 3 run.** `run-suite` exiting 1 is normal input, not a
     stop. The controller BASE-checks each failure; `pre-existing` ones go
-    to `[BASELINE]`, and `introduced` ones are listed to the first final
+    to `[PRE_EXISTING]`, and `introduced` ones are listed to the first final
     reviewer, which must file each as a finding. Fixing waits for the
     review, so one fix round covers suite failures and review findings.
 34. **`task-brief` edge cases.**

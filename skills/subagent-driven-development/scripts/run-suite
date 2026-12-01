@@ -6,7 +6,7 @@
 # Each CMD is one quoted argument, run with bash -c.
 # Summary: RAW_OUT with a trailing .txt replaced by -summary.md, else
 # RAW_OUT plus -summary.md. Exit 0 all commands passed, 1 any failed,
-# 2 usage error.
+# 2 usage error or not in a git repository.
 set -euo pipefail
 
 if [ $# -lt 2 ]; then
@@ -21,7 +21,7 @@ shift
 # %.txt leaves a path without that suffix unchanged.
 summary=${raw%.txt}-summary.md
 
-root=$(git rev-parse --show-toplevel)
+root=$(git rev-parse --show-toplevel 2>/dev/null) || { echo "not in a git repository" >&2; exit 2; }
 : >"$raw"
 
 failed=0
