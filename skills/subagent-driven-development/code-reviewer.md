@@ -85,6 +85,12 @@ Subagent (general-purpose):
     or noise in the suite output are findings unless the known pre-existing
     failures above list them.
 
+    A check that needs scratch files makes a directory with
+    `D=$(mktemp -d)` and leaves it in place, or removes it as
+    `rm -rf "${D:?}"`. Never `rm` or `rmdir` a path built from a variable
+    that could be empty: Claude Code stops for approval on that even when
+    prompts are bypassed.
+
     [if REVIEW_FILE_PREV]
     The suite output in [SUITE_SUMMARY_FILE] was taken at [SUITE_SHA],
     before these fixes: judge the fix commits, and any suite failure or

@@ -95,6 +95,12 @@ Subagent (general-purpose):
     it instead. If you cannot run commands, name the test you would run.
     Warnings or noise in reported test output are findings.
 
+    A check that needs scratch files makes a directory with
+    `D=$(mktemp -d)` and leaves it in place, or removes it as
+    `rm -rf "${D:?}"`. Never `rm` or `rmdir` a path built from a variable
+    that could be empty: Claude Code stops for approval on that even when
+    prompts are bypassed.
+
     Evidence you cannot see is not evidence that does not exist. If the
     report looks truncated or you cannot find the results it claims,
     re-read the file at its stated path; if it is missing or garbled,
