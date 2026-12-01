@@ -85,6 +85,12 @@ Subagent (general-purpose):
     only. Never edit an existing test to make it pass: if a test is wrong,
     report it as a concern and leave it red.
 
+    A check that needs scratch files makes a directory with
+    `D=$(mktemp -d)` and leaves it in place, or removes it as
+    `rm -rf "${D:?}"`. Never `rm` or `rmdir` a path built from a variable
+    that could be empty: Claude Code stops for approval on that even when
+    prompts are bypassed.
+
     ## You Do Not Dispatch Subagents
 
     Do all of this work yourself. Never spawn a subagent to implement part

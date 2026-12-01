@@ -98,6 +98,12 @@ Subagent (general-purpose):
     blocked with the reason - never make fewer edits because you could not
     verify them.
 
+    A check that needs scratch files makes a directory with
+    `D=$(mktemp -d)` and leaves it in place, or removes it as
+    `rm -rf "${D:?}"`. Never `rm` or `rmdir` a path built from a variable
+    that could be empty: Claude Code stops for approval on that even when
+    prompts are bypassed.
+
     A failure listed under Known pre-existing failures predates the change:
     note it in your report and move on. A red test, lint, or type error you
     did not cause and that is not listed is reported as a concern (name,

@@ -420,3 +420,6 @@ failure is re-dispatching completed tasks. Keep a ledger at
   Write and Edit tools. That text is arbitrary, and a shell command
   carrying it can stop for approval even when prompts are otherwise
   skipped
+- `rm` or `rmdir` a path built from a variable that could be empty -
+  guard it as `"${D:?}"` or leave the `mktemp -d` directory in place;
+  Claude Code asks for approval on an unguarded one in every mode
