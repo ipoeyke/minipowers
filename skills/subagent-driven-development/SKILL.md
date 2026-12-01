@@ -122,14 +122,17 @@ changes, map by tier.
 
 Every role is dispatched the same way:
 
-1. Get the workspace path from `bash scripts/sdd-workspace`.
-2. Write the values file `<workspace>/prompt-<role>-<key>-values.md`, one
-   `=== NAME ===` header line per placeholder with its value below. Fill
-   each role's values from the notes under its template's prompt block;
-   the keys are listed below. Every name used in an `[if NAME]` must still be
-   defined, empty when the block should drop.
+1. Get the workspace path from `bash scripts/sdd-workspace` once per run,
+   and reuse the absolute path it prints.
+2. Write the values file `<workspace>/prompt-<role>-<key>-values.md` with
+   the Write tool, one `=== NAME ===` header line per placeholder with its
+   value below. Fill each role's values from the notes under its
+   template's prompt block; the keys are listed below. Every name used in
+   an `[if NAME]` must still be defined, empty when the block should drop.
 3. Run `bash scripts/render-prompt <template> <values>
-   <workspace>/prompt-<role>-<key>.md`. Exit 3 lists every name to fix.
+   <workspace>/prompt-<role>-<key>.md` as a command of its own, with
+   absolute paths and no `cd`, `$(...)`, or chaining around it. Exit 3
+   lists every name to fix.
 4. Dispatch with description and model set per Model Selection and the
    prompt "Read `<path>` in full with the Read tool, then follow it."
 
@@ -412,3 +415,8 @@ failure is re-dispatching completed tasks. Keep a ledger at
   path-scoped only
 - Merge the branch, or leave a deviation out of the plan's Amendments
 - Edit or weaken an existing test to make it pass, or let a dispatch do so
+- Write a values file, the ledger, the PR body, a review file, or a plan
+  amendment through a shell heredoc, `echo`, or redirection - use the
+  Write and Edit tools. That text is arbitrary, and a shell command
+  carrying it can stop for approval even when prompts are otherwise
+  skipped
