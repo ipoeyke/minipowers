@@ -13,14 +13,28 @@ Subagent (general-purpose):
 
     ## Inputs
 
-    - Findings: [FINDINGS_FILE] - fix every Critical and Important finding
+    - Findings: [REVIEW_FILE] - fix every Critical and Important finding
       [SELECTION]
     - Requirements: [REQUIREMENTS_FILE]
-    - Report file to append to: [REPORT_FILE]
+    - Report file to write: [REPORT_FILE]
     - Covering tests: [TEST_COMMANDS]
-    - Baseline failures that predate this branch: [BASELINE]
+    - Known pre-existing failures: [PRE_EXISTING]
+
+    [if AMENDMENT]
+    ## Plan Amendment
+
+    Append this entry verbatim to the `## Amendments` section of
+    [PLAN_PATH] and include that edit in the commit that implements it:
 
     [AMENDMENT]
+    [end AMENDMENT]
+
+    [if UPHELD_REBUTTALS]
+    The controller upheld these rebuttals in earlier rounds. Do not change
+    code for the findings they answer:
+
+    [UPHELD_REBUTTALS]
+    [end UPHELD_REBUTTALS]
 
     Read the findings file once with the Read tool, then the files they
     cite. Work from: [DIRECTORY]
@@ -62,7 +76,7 @@ Subagent (general-purpose):
     - Test files are read-only in a fix round; a hook denies edits to them.
       Never work around it. A finding that says a test itself is wrong, or
       that needs a new reproducing test, gets the test change described
-      in your report (file, test name, assertion), marked "test change
+      in [REPORT_FILE] (file, test name, assertion), marked "test change
       pending"; the controller applies it outside the round. Any other
       failing test is reported unresolved as a blocker.
     - Nothing you write, including commit messages, may cite the intent,
@@ -84,12 +98,17 @@ Subagent (general-purpose):
     blocked with the reason - never make fewer edits because you could not
     verify them.
 
+    A failure listed under Known pre-existing failures predates the change:
+    note it in your report and move on. A red test, lint, or type error you
+    did not cause and that is not listed is reported as a concern (name,
+    one-line failure) and not fixed.
+
     Commit with a Conventional Commits subject. Every commit ends with this
     trailer: [TRAILER]
 
     ## Report
 
-    Append to [REPORT_FILE] under a "Fix round [N]" heading, then reply with
+    Write [REPORT_FILE] under a "Fix round [N]" heading, then reply with
     only its status line and the file path:
 
     - Per finding: fixed (commit, invariant, sites closed), rebutted (why),
@@ -98,13 +117,29 @@ Subagent (general-purpose):
     - Anything you removed as unreachable
 ```
 
-**Placeholders:** `[N]`; `[MODEL]`; `[DIRECTORY]`; `[SELECTION]` - "except
-those tagged ask-user" when any are, else omit; `[REQUIREMENTS_FILE]`
-(the task brief, or the spec and plan for the final review);
-`[FINDINGS_FILE]` (the task review file, or the final review's findings
-file); `[REPORT_FILE]` (the implementer's report file, or
-`.minipowers/sdd/fix-report-round-N.md` for the final review);
-`[TEST_COMMANDS]` from the brief or plan; `[BASELINE]` from Kickoff;
-`[TRAILER]`, the controller's exact Co-Authored-By line; `[AMENDMENT]`, the
-Plan Amendment block from implementer-prompt.md with its `[PLAN_PATH]`
-filled, or omitted.
+**Placeholders**, all supplied in the values file:
+
+- `N`: the fix round, from 1.
+- `DIRECTORY`: the working tree.
+- `SELECTION`: "except those tagged ask-user" when any are; otherwise a
+  short note that none are excluded.
+- `REVIEW_FILE`: the review file holding the findings to fix.
+- `REQUIREMENTS_FILE`: the task brief, or the spec and plan for the final
+  review, or the plan for the light escalation review.
+- `REPORT_FILE`: this round's fix report, written by the fixer
+  (`.minipowers/sdd/task-N-fix-round-K.md`,
+  `.minipowers/sdd/escalation-fix-round-K.md`, or
+  `.minipowers/sdd/final-fix-round-K.md`); K is the round of the review
+  it answers.
+- `TEST_COMMANDS`: the covering tests, from the brief or plan; after a red
+  full run, also the failing tests.
+- `PRE_EXISTING`: the ledger entries marked `pre-existing` (never an
+  `introduced` one), or "none".
+- `TRAILER`: the controller's exact Co-Authored-By line.
+- `AMENDMENT`: empty, or the Plan Amendment entry to append; the block
+  also uses `PLAN_PATH`.
+- `UPHELD_REBUTTALS`: empty, or one line per rebuttal the controller
+  upheld: the finding title and why it was upheld.
+
+The `model:` line takes the model chosen per SKILL.md Model Selection. It
+sits above the prompt and is not rendered.

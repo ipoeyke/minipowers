@@ -97,7 +97,7 @@ CONTRIBUTING, CI config), including an already-configured parallel runner
 such as pytest-xdist; add no dependencies for speed. Every `Run:` line
 names the task's test files; never a bare runner. Never write a
 full-suite run into a task: implementers on either tier never run it, and
-the controller runs it once before the final review.
+the controller runs it at most twice, around the final review.
 
 ## Plan Header
 

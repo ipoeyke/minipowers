@@ -17,22 +17,54 @@ Subagent (general-purpose):
     - Requirements: [BRIEF_FILE]
     - Implementer's report: [REPORT_FILE]
     - Diff (commit list, provenance-leak candidates, stat, full diff with
-      context): [DIFF_FILE], range [BASE_SHA]..[HEAD_SHA]
-    - Global constraints that bind this task:
-      [GLOBAL_CONSTRAINTS]
+      context): [DIFF_FILE], range [DIFF_RANGE]
+    - Constraints that bind this task and are not in the brief, or none:
+      [EXTRA_CONSTRAINTS]
     - Review file to write: [REVIEW_FILE]
+    [if REVIEW_FILE_PREV]
+    - Previous review: [REVIEW_FILE_PREV]
+    - Fix report: [FIX_REPORT_FILE]
+    - Full task diff: [FULL_DIFF_FILE], range [BASE_SHA]..[HEAD_SHA]
 
-    [FIX_ROUND_BLOCK]
+    ## Fix Round [N]
+
+    Commits [DIFF_RANGE] were written by a fixer subagent in response to the
+    previous review in [REVIEW_FILE_PREV]; its report is [FIX_REPORT_FILE].
+    Review them under the same adversarial standard as the task's own code:
+    unreviewed new code, not a settled resolution. Prior findings and the
+    fixer's report are claims, not evidence; a test changed in the same
+    round as the code it exercises is part of the claim. State resolved or
+    still open for each prior finding, and for a defect in fix-round code
+    say whether the fix introduced it, left a sibling, or moved it.
+
+    Read the three primary files with the Read tool in three separate
+    calls: previous review, fix report, then fix diff. Consult the others
+    only to check a named point: grep [FULL_DIFF_FILE] for each prior
+    finding's Also-at sites and read fix-touched files in full; open
+    [BRIEF_FILE] and [REPORT_FILE] only for a requirement or claim a
+    finding names. On a re-review, Parts 1 and 2 apply to the fix range
+    and the prior findings only, and both verdicts cover that scope.
+    [else REVIEW_FILE_PREV]
 
     Read the three files with the Read tool in three separate calls: brief,
-    report, then diff. Never `cat` them together through Bash - the output
-    exceeds the tool limit and forces re-reads. Read each once and do not
-    re-run git commands for the same range. If the diff file is missing,
-    run `git diff [BASE_SHA]..[HEAD_SHA]` yourself.
+    report, then diff. The diff's context lines are the changed files: read
+    a changed file separately only when a hunk you must judge is cut off,
+    and say so.
+    [end REVIEW_FILE_PREV]
 
-    The diff's context lines are the changed files: read a changed file
-    separately only when a hunk you must judge is cut off, and say so. Look
-    outside the diff only to check a concrete risk you can name (a changed
+    [if UPHELD_REBUTTALS]
+    The controller upheld these rebuttals in earlier rounds. Do not re-raise
+    them without new evidence:
+
+    [UPHELD_REBUTTALS]
+    [end UPHELD_REBUTTALS]
+
+    Never `cat` the files together through Bash - the output exceeds the
+    tool limit and forces re-reads. Read each once and do not re-run git
+    commands for the same range. If the diff file is missing, run
+    `git diff [DIFF_RANGE]` yourself.
+
+    Look outside the diff only to check a concrete risk you can name (a changed
     lock order, API contract, or shared state justifies checking call
     sites), and name the risk and the check in your report.
 
@@ -143,9 +175,6 @@ Subagent (general-purpose):
     - ⚠️ Cannot verify from diff: [each item and what the controller should
       check]
 
-    ### Strengths
-    [Specific, brief]
-
     ### Issues
     #### Critical (Must Fix)
     #### Important (Should Fix)
@@ -159,31 +188,33 @@ Subagent (general-purpose):
     **Reasoning:** [1-2 sentences]
 ```
 
-Fix Round block, for every re-review (omit on the first review):
+**Placeholders**, all supplied in the values file:
 
-```
-    ## Fix Round [N]
+- `BRIEF_FILE`: from `bash scripts/task-brief`, the same file the
+  implementer read; the plan file for the light escalation review.
+- `REPORT_FILE`: the implementer's report; `plan-report.md` for the light
+  escalation review.
+- `DIFF_FILE` and `DIFF_RANGE`: from `bash scripts/review-package BASE
+  HEAD` and its `BASE..HEAD` range; on a re-review, the fix commits only.
+- `EXTRA_CONSTRAINTS`: constraints that bind the task and are not in the
+  brief, copied verbatim (exact values, formats, stated relationships,
+  not process rules), or "none".
+- `REVIEW_FILE`: the review file to write
+  (`.minipowers/sdd/task-N-review-round-K.md`, or
+  `.minipowers/sdd/escalation-review-round-K.md` for the light
+  escalation review); K counts from 1, and a re-review carries the next
+  round.
+- `REVIEW_FILE_PREV`: empty on the first review; on a re-review, the
+  previous round's review file. When set, the re-review
+  block is kept and also uses `N` (the fix round under review),
+  `FIX_REPORT_FILE` (the fixer's `REPORT_FILE` for the round under
+  review), `FULL_DIFF_FILE` (the whole task diff), `BASE_SHA`
+  and `HEAD_SHA` (its range).
+- `UPHELD_REBUTTALS`: empty, or one line per rebuttal the controller
+  upheld: the finding title and why it was upheld.
 
-    Commits [FIX_RANGE] were written by a fixer subagent in response to the
-    previous review in [REVIEW_FILE_PREV]; its report is in the report
-    file. Review them under the same adversarial standard as the task's
-    own code: unreviewed new code, not a settled resolution. Prior findings
-    and the fixer's report are claims, not evidence; a test changed in the
-    same round as the code it exercises is part of the claim. State
-    resolved or still open for each prior finding, and for a defect in
-    fix-round code say whether the fix introduced it, left a sibling, or
-    moved it.
-```
-
-**Placeholders:** `[MODEL]`; `[BRIEF_FILE]` (from `bash scripts/task-brief`,
-the same file the implementer read); `[REPORT_FILE]`; `[DIFF_FILE]` (from
-`bash scripts/review-package BASE HEAD`); `[BASE_SHA]` and `[HEAD_SHA]`;
-`[GLOBAL_CONSTRAINTS]` copied verbatim from the plan's Global Constraints
-or the spec - exact values, formats, and stated relationships, not process
-rules; `[REVIEW_FILE]` (`.minipowers/sdd/task-N-review.md`, with
-`-round-N` appended on re-reviews); `[FIX_ROUND_BLOCK]` with `[N]`,
-`[FIX_RANGE]` (`PREV_HEAD..HEAD`) and `[REVIEW_FILE_PREV]` filled, or
-omitted on the first review.
+The `model:` line takes the model chosen per SKILL.md Model Selection. It
+sits above the prompt and is not rendered.
 
 A fix dispatch can address spec gaps and quality findings together; the
 re-review covers both verdicts.
