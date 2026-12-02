@@ -82,8 +82,9 @@ Subagent (general-purpose):
     [UPHELD_REBUTTALS]
     [end UPHELD_REBUTTALS]
 
-    Do not re-run the suite. The summary shows the text of each distinct
-    flagged line: judge flags from it, and open [SUITE_RAW_FILE] only for
+    Do not re-run the suite. The summary lists each distinct flagged line
+    once with its text and classes, lines from failing commands first:
+    judge flags from it, and open [SUITE_RAW_FILE] only for
     context around a flag you cannot judge from its line, with the Read
     tool's offset and limit. Run one focused test only
     when the code raises a specific doubt no existing run answers. Failures

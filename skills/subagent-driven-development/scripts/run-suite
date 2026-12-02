@@ -46,35 +46,40 @@ lines=$(wc -l <"$raw" | tr -d ' ')
 {
   printf '# Suite summary\n\n## Commands\n%s\n' "$commands"
   printf 'Raw output: %s, %s lines.\n\n## Flags\n' "$raw" "$lines"
-  # Each class lists its distinct flagged lines with their text, so a
-  # reviewer can judge flags without opening the raw output.
+  # One entry per distinct flagged line, tagged with every class it matched.
+  # Lines from failing commands come first, then warnings, then skips, then
+  # error or fail words in passing commands (usually test names or totals),
+  # so a cap drops the least useful lines.
   awk '
-    BEGIN { n = split("warning deprecat error fail skip", cls, " "); MAXD = 20; W = 160 }
-    /^### \$ / || /^### exit / { next }
+    function rank(e) {
+      if (code[ecmd[e]] != 0) return 1
+      if (etags[e] ~ /warning|deprecat/) return 2
+      if (etags[e] ~ /skip/) return 3
+      return 4
+    }
+    BEGIN { n = split("warning deprecat error fail skip", cls, " "); MAX = 50; W = 160 }
+    /^### \$ / { cmd++; next }
+    /^### exit / { code[cmd] = $3; next }
     {
-      low = tolower($0)
+      low = tolower($0); tags = ""
+      for (i = 1; i <= n; i++)
+        if (index(low, cls[i])) { count[i]++; tags = tags (tags == "" ? "" : ", ") cls[i] }
+      if (tags == "") next
       t = $0; sub(/^[ \t]+/, "", t)
       if (length(t) > W) t = substr(t, 1, W) "..."
-      for (i = 1; i <= n; i++) {
-        if (index(low, cls[i]) == 0) continue
-        count[i]++
-        k = i SUBSEP t
-        if (!(k in pos)) {
-          pos[k] = ++nd[i]
-          if (nd[i] <= MAXD) { txt[i, nd[i]] = t; first[i, nd[i]] = NR }
-        }
-        rep[i, pos[k]]++
-      }
+      k = cmd SUBSEP t
+      if (!(k in pos)) { pos[k] = ++ne; ecmd[ne] = cmd; etags[ne] = tags; etxt[ne] = t; eline[ne] = NR }
+      erep[pos[k]]++
     }
     END {
-      for (i = 1; i <= n; i++) {
-        if (count[i] == 0) { printf "- %s: 0\n", cls[i]; continue }
-        printf "- %s: %d %s, %d distinct\n", cls[i], count[i], (count[i] == 1 ? "line" : "lines"), nd[i]
-        m = nd[i] < MAXD ? nd[i] : MAXD
-        for (j = 1; j <= m; j++)
-          printf "  - line %d%s: %s\n", first[i, j], (rep[i, j] > 1 ? " (x" rep[i, j] ")" : ""), txt[i, j]
-        if (nd[i] > MAXD) printf "  - and %d more distinct\n", nd[i] - MAXD
-      }
+      for (i = 1; i <= n; i++) s = s (i > 1 ? ", " : "") cls[i] ": " (count[i] + 0)
+      print "- " s
+      for (r = 1; r <= 4; r++)
+        for (e = 1; e <= ne; e++) {
+          if (rank(e) != r || ++shown > MAX) continue
+          printf "- line %d%s [%s]%s: %s\n", eline[e], (erep[e] > 1 ? " (x" erep[e] ")" : ""), etags[e], (code[ecmd[e]] != 0 ? " exit " code[ecmd[e]] : ""), etxt[e]
+        }
+      if (shown > MAX) printf "- and %d more distinct lines\n", shown - MAX
     }
   ' "$raw"
   printf '\n## Tail\n~~~~\n'
