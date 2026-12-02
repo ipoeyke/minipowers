@@ -71,6 +71,24 @@ digraph process {
 }
 ```
 
+## Project Commands
+
+Every project command you run or write down - the toolchain check, BASE
+checks, the full-suite run, values files, the ledger, your own task
+notes - is copied verbatim from where the project defines it: the plan's
+Proof and `Run:` lines, the Makefile, CI config, or package scripts.
+Never rebuild a command from a description such as "make test runs ruff,
+mypy, and pytest", and never shorten it or add flags. Where a step runs a
+command on specific files, append those paths and change nothing else.
+
+A make target is resolved to the commands its recipe runs: read the
+recipe, expand it with `make -n <target>`, and use each command exactly
+as printed. In the full-suite run each becomes its own `run-suite`
+argument, so one failure does not stop the rest and each command gets
+its own exit code and excerpt. Pass the target itself only when its
+recipe cannot run line by line: it carries shell state from one line to
+the next, or calls `$(MAKE)`.
+
 ## Kickoff
 
 Execution starts when `docs/changes/<id>/plan.md` is committed. The
@@ -88,11 +106,10 @@ intent, spec, and plan are already on the branch; this skill adds code.
    only where the tool takes no paths). The test file is the first
    existing test file in that list, else the existing test file closest
    in the tree to the first listed source file; with no tests, skip.
-   Commands come from the plan's Proof and `Run:` lines and the project's
-   documented commands. Record the result or the skip under `Toolchain`
-   in the ledger. It proves the toolchain resolves; failures that predate
-   the change are found one at a time as they surface (see Pre-existing
-   Failures).
+   Commands follow Project Commands. Record the result or the skip under
+   `Toolchain` in the ledger. It proves the toolchain resolves; failures
+   that predate the change are found one at a time as they surface (see
+   Pre-existing Failures).
 
 ## Pre-Flight Plan Review
 
@@ -327,8 +344,8 @@ the next task while Critical or Important findings are open.
    defect.
 3. Run the full suite and lint once at HEAD:
    `bash scripts/run-suite <workspace>/full-suite-<head7>.txt '<cmd>'...`,
-   each command one quoted argument, in its runner's quiet mode where it
-   has one. It writes the
+   each command one quoted argument, resolved per Project Commands. It
+   writes the
    raw output there and a summary beside it
    (`full-suite-<head7>-summary.md`). Exit 1 means a command failed: that
    is input to the next step, not a stop. Check every failure per
@@ -415,6 +432,9 @@ failure is re-dispatching completed tasks. Keep a ledger at
   path-scoped only
 - Merge the branch, or leave a deviation out of the plan's Amendments
 - Edit or weaken an existing test to make it pass, or let a dispatch do so
+- Rebuild a project command from a description, or change one beyond
+  appending file paths - copy it per Project Commands, and resolve a make
+  target to its recipe's commands
 - Write a values file, the ledger, the PR body, a review file, or a plan
   amendment through a shell heredoc, `echo`, or redirection - use the
   Write and Edit tools. That text is arbitrary, and a shell command

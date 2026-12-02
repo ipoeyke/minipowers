@@ -94,7 +94,11 @@ surfaces mid-execution as several recalibration commits.
 
 Use the project's documented test commands (README, Makefile,
 CONTRIBUTING, CI config), including an already-configured parallel runner
-such as pytest-xdist; add no dependencies for speed. Every `Run:` line
+such as pytest-xdist; add no dependencies for speed. Copy each command
+verbatim from the file that defines it, never rebuilt from a prose
+description. A make target is resolved to the commands its recipe runs
+(read the recipe, expand it with `make -n <target>`), and Proof lists
+each of those commands as printed. Every `Run:` line
 names the task's test files; never a bare runner. Never write a
 full-suite run into a task: implementers on either tier never run it, and
 the controller runs it at most twice, around the final review.
