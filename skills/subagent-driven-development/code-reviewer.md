@@ -18,8 +18,8 @@ Subagent (general-purpose):
     - Requirements: [SPEC_FILE] and [PLAN_FILE], including the plan's
       Amendments
     - Repository review policy: [REVIEW_POLICY]
-    - Diff (commit list, provenance-leak candidates, stat, full diff with
-      context): [DIFF_FILE], range [DIFF_RANGE]
+    - Diff (commit list, provenance-leak candidates, stat, full diff):
+      [DIFF_FILE], range [DIFF_RANGE]
     - Full-suite and lint summary: [SUITE_SUMMARY_FILE]; raw
       output: [SUITE_RAW_FILE]
     - Known pre-existing failures: [PRE_EXISTING]
@@ -69,7 +69,10 @@ Subagent (general-purpose):
 
     Read [SPEC_FILE], [PLAN_FILE], [DIFF_FILE], then [SUITE_SUMMARY_FILE]
     (the suite output at HEAD) with the Read tool, one call per file, each
-    once, plus the review policy file when one is given.
+    once, plus the review policy file when one is given. The diff shows
+    three lines of context around each change: when a hunk you must judge
+    needs more, read the lines around it in the changed file with the Read
+    tool's offset and limit, not the whole file.
     [end REVIEW_FILE_PREV]
 
     [if UPHELD_REBUTTALS]

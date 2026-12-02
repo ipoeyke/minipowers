@@ -16,8 +16,8 @@ Subagent (general-purpose):
 
     - Requirements: [BRIEF_FILE]
     - Implementer's report: [REPORT_FILE]
-    - Diff (commit list, provenance-leak candidates, stat, full diff with
-      context): [DIFF_FILE], range [DIFF_RANGE]
+    - Diff (commit list, provenance-leak candidates, stat, full diff):
+      [DIFF_FILE], range [DIFF_RANGE]
     - Constraints that bind this task and are not in the brief, or none:
       [EXTRA_CONSTRAINTS]
     - Review file to write: [REVIEW_FILE]
@@ -47,9 +47,10 @@ Subagent (general-purpose):
     [else REVIEW_FILE_PREV]
 
     Read the three files with the Read tool in three separate calls: brief,
-    report, then diff. The diff's context lines are the changed files: read
-    a changed file separately only when a hunk you must judge is cut off,
-    and say so.
+    report, then diff. The diff shows three lines of context around each
+    change: when a hunk you must judge needs more, read the lines around
+    it in the changed file with the Read tool's offset and limit, not the
+    whole file, and say so.
     [end REVIEW_FILE_PREV]
 
     [if UPHELD_REBUTTALS]
