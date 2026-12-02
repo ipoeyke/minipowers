@@ -105,6 +105,29 @@ run_suite 'true &&
 assert_contains multiline_command_not_flagged "- fail: 0" "$sum"
 assert_contains multiline_command_one_marker_line '### $ true &&   echo done || echo "tests failed"' "$rawc"
 
+fp="printf 'tests/test_retry.py::test_fail_fast_on_auth_error PASSED\ntests/test_error_handling.py ...... [ 40%%]\nTests run: 5, Failures: 0, Errors: 0, Skipped: 0\n== 213 passed, 1 skipped, 13 warnings in 41.20s ==\nFound 0 errors.\n'"
+run_suite "$fp"
+assert_eq passing_command_false_positives_ignored '- error: 0, 4 ignored
+- fail: 0, 2 ignored
+- warning: 0, 1 ignored
+- deprecat: 0
+- skip: 0, 2 ignored' "$(flags_of)"
+
+run_suite "printf 'Found 1 error.\nDeprecationWarning: x\n/app/x.py:3: UserWarning: y\nSKIPPED [1] tests/t.py:2: needs key\n'"
+assert_contains passing_command_real_error_kept '- error: 1 line, 1 distinct
+  - line 2: Found 1 error.' "$sum"
+assert_contains passing_command_real_warnings_kept '- warning: 2 lines, 2 distinct' "$sum"
+assert_contains passing_command_real_skip_kept '- skip: 1 line, 1 distinct
+  - line 5: SKIPPED [1] tests/t.py:2: needs key' "$sum"
+
+run_suite "$fp; exit 1"
+assert_contains failing_command_not_filtered_error '- error: 4 lines, 4 distinct' "$sum"
+assert_contains failing_command_not_filtered_fail '- fail: 2 lines, 2 distinct' "$sum"
+
+run_suite "echo '### exit 0'; echo 'test_fail_case'; exit 1"
+assert_contains marker_like_output_keeps_attribution '- fail: 1 line, 1 distinct
+  - line 3: test_fail_case' "$sum"
+
 run_suite 'i=1; while [ $i -le 30 ]; do echo "line $i"; i=$((i+1)); done'
 tailblock=$(printf '%s\n' "$sum" | awk '/^## Tail/{p=1;next} p')
 assert_eq tail_is_last_20_lines '~~~~

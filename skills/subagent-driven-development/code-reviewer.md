@@ -87,8 +87,11 @@ Subagent (general-purpose):
     it. Open [SUITE_RAW_FILE] only for context around a flag you cannot
     judge from its line, with the Read tool's offset and limit, and when a
     class reports more distinct lines than it lists, search the raw file
-    for that class's word before treating the suite as clean. Run one
-    focused test only when the code raises a specific doubt no existing run
+    for that class's word before treating the suite as clean. An
+    `ignored` count is lines from commands that exited 0 whose every match
+    sits inside an identifier or path, a zero count, or a count on a
+    `<N> passed` totals line; search the raw file for that class's word if
+    a count looks out of proportion to the run. Run one focused test only when the code raises a specific doubt no existing run
     answers. Failures or noise in the suite output are findings unless the
     known pre-existing failures above list them.
 

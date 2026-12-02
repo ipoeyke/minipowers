@@ -26,7 +26,9 @@ root=$(git rev-parse --show-toplevel 2>/dev/null) || { echo "not in a git reposi
 
 failed=0
 commands=
+failing=
 for cmd in "$@"; do
+  start=$(($(wc -l <"$raw") + 1))
   # One marker line per command, so a multi-line command is not read as output.
   flat=${cmd//$'\n'/ }
   printf '### $ %s\n' "$flat" >>"$raw"
@@ -39,6 +41,8 @@ for cmd in "$@"; do
   # Keep the marker on its own line when output lacks a final newline.
   [ -z "$(tail -c1 "$raw")" ] || echo >>"$raw"
   printf '### exit %s\n' "$code" >>"$raw"
+  # Line ranges of failing commands, kept here so output cannot fake them.
+  [ "$code" -eq 0 ] || failing="$failing $start:$(($(wc -l <"$raw")))"
   commands="$commands- exit $code: \`$flat\`
 "
 done
@@ -50,21 +54,43 @@ lines=$(wc -l <"$raw" | tr -d ' ')
   printf 'Raw output: %s, %s lines.\n\n## Flags\n' "$raw" "$lines"
   # Per class, each distinct flagged line once, error and fail first. LC_ALL=C
   # gives every awk byte semantics, so cuts and the UTF-8 trim behave alike.
-  LC_ALL=C awk '
+  LC_ALL=C awk -v failing="$failing" '
+    # In a passing command, a match inside an identifier or path, a zero
+    # count, or a count on a "<N> passed" totals line is ignored, not listed.
+    function ignored(low, w, totals,   s, off, p, a, b, L, tok, prev, next_) {
+      s = low; off = 0; L = length(low)
+      while ((p = index(s, w)) > 0) {
+        p += off; a = p; b = p + length(w) - 1
+        while (a > 1 && substr(low, a - 1, 1) !~ /[ \t]/) a--
+        while (b < L && substr(low, b + 1, 1) !~ /[ \t]/) b++
+        tok = substr(low, a, b - a + 1)
+        prev = substr(low, 1, a - 1); sub(/[ \t]+$/, "", prev); sub(/.*[ \t]/, "", prev); sub(/^\(/, "", prev)
+        next_ = substr(low, b + 1); sub(/^[ \t]+/, "", next_); sub(/[ \t].*/, "", next_)
+        if (!(tok ~ /[_\/]/ || (prev ~ /^[0-9]+$/ && (prev + 0 == 0 || totals)) || (tok ~ /:$/ && next_ ~ /^0[,;.)]?$/)))
+          return 0
+        off = b; s = substr(low, b + 1)
+      }
+      return 1
+    }
     function cut(s) {
       if (length(s) <= W) return s
       s = substr(s, 1, W)
       sub(/[\200-\277]+$/, "", s); sub(/[\300-\377]$/, "", s)
       return s "..."
     }
-    BEGIN { n = split("error fail warning deprecat skip", cls, " "); MAXD = 20; MAXL = 5; W = 160 }
+    BEGIN {
+      n = split("error fail warning deprecat skip", cls, " "); MAXD = 20; MAXL = 5; W = 160
+      nr = split(failing, rng, " ")
+      for (r = 1; r <= nr; r++) { split(rng[r], se, ":"); for (x = se[1]; x <= se[2]; x++) fl[x] = 1 }
+    }
     /^### \$ / || /^### exit / { next }
     {
       t = $0
       gsub(/\033\[[0-9;]*[A-Za-z]/, "", t); gsub(/\r/, "", t); sub(/^[ \t]+/, "", t)
-      low = tolower(t)
+      low = tolower(t); totals = (low ~ /(^|[^0-9])[0-9]+ passed/)
       for (i = 1; i <= n; i++) {
         if (index(low, cls[i]) == 0) continue
+        if (!(NR in fl) && ignored(low, cls[i], totals)) { ign[i]++; continue }
         count[i]++
         k = i SUBSEP t
         if (!(k in pos)) { pos[k] = ++nd[i]; if (nd[i] <= MAXD) txt[i, nd[i]] = cut(t) }
@@ -74,8 +100,9 @@ lines=$(wc -l <"$raw" | tr -d ' ')
     }
     END {
       for (i = 1; i <= n; i++) {
-        if (count[i] == 0) { printf "- %s: 0\n", cls[i]; continue }
-        printf "- %s: %d %s, %d distinct\n", cls[i], count[i], (count[i] == 1 ? "line" : "lines"), nd[i]
+        ig = (ign[i] ? ", " ign[i] " ignored" : "")
+        if (count[i] == 0) { printf "- %s: 0%s\n", cls[i], ig; continue }
+        printf "- %s: %d %s, %d distinct%s\n", cls[i], count[i], (count[i] == 1 ? "line" : "lines"), nd[i], ig
         m = (nd[i] < MAXD ? nd[i] : MAXD)
         for (j = 1; j <= m; j++) {
           if (rep[i, j] == 1) { printf "  - line %s: %s\n", at[i, j], txt[i, j]; continue }
