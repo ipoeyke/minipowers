@@ -144,6 +144,21 @@ assert_contains failing_excerpt_cleaned_no_blanks "(lines 2-3)
   - 2: boom
 " "$sum"
 
+run_suite 'echo a; i=1; while [ $i -le 6 ]; do echo dup; i=$((i+1)); done; echo b; exit 1'
+assert_contains failing_excerpt_merges_repeats "  - 2: a
+  - 3-8 (x6): dup
+  - 9: b" "$sum"
+
+run_suite 'for x in l1 l2 l3 l4 l5; do echo $x; done; i=1; while [ $i -le 6 ]; do echo dup; i=$((i+1)); done; for x in l6 l7 l8 l9 l10; do echo $x; done; exit 1'
+excerpt=$(printf '%s\n' "$sum" | awk '/^## Failing/{p=1;next} /^## /{p=0} p')
+assert_contains failing_excerpt_10_entries_after_merge "  - 3: l2
+  - 4: l3
+  - 5: l4
+  - 6: l5
+  - 7-12 (x6): dup
+  - 13: l6" "$excerpt"
+assert_not_contains failing_excerpt_drops_entry_11 "  - 2: l1" "$excerpt"
+
 run_suite 'exit 3'
 assert_contains failing_command_no_output "- exit 3: \`exit 3\`
   - (no output)" "$sum"
@@ -153,29 +168,7 @@ assert_contains no_failing_commands "## Failing commands
 - none" "$sum"
 
 run_suite 'i=1; while [ $i -le 30 ]; do echo "line $i"; i=$((i+1)); done'
-tailblock=$(printf '%s\n' "$sum" | awk '/^## Tail/{p=1;next} p')
-assert_eq tail_is_last_20_lines '~~~~
-line 12
-line 13
-line 14
-line 15
-line 16
-line 17
-line 18
-line 19
-line 20
-line 21
-line 22
-line 23
-line 24
-line 25
-line 26
-line 27
-line 28
-line 29
-line 30
-### exit 0
-~~~~' "$tailblock"
+assert_not_contains no_tail_section "## Tail" "$sum"
 
 mkdir sub
 (cd sub && bash "$SCRIPTS/run-suite" "$raw" pwd >/dev/null 2>&1)

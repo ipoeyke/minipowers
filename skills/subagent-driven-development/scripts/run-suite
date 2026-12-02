@@ -60,10 +60,21 @@ for cmd in "$@"; do
     failing="$failing $start:$end"
     a=$((start + 1)) b=$((end - 1))
     range=; [ "$b" -lt "$a" ] || range=" (lines $a-$b)"
-    # The last 10 non-blank output lines, where runners print their failures.
+    # The last 10 non-blank output entries, where runners print their failures;
+    # identical consecutive lines merge into one entry.
     excerpt=$(LC_ALL=C awk -v a="$a" -v b="$b" "$text_fns"'
-      NR >= a && NR <= b { t = clean($0); if (t !~ /^[ \t]*$/) buf[++k % 10] = "  - " NR ": " cut(t) }
-      END { if (!k) print "  - (no output)"; for (j = (k > 10 ? k - 9 : 1); j <= k; j++) print buf[j % 10] }
+      NR >= a && NR <= b {
+        t = clean($0); if (t ~ /^[ \t]*$/) next
+        if (k && t == et[k % 10]) { el[k % 10] = NR; ec[k % 10]++; next }
+        i = ++k % 10; et[i] = t; ef[i] = NR; el[i] = NR; ec[i] = 1
+      }
+      END {
+        if (!k) print "  - (no output)"
+        for (j = (k > 10 ? k - 9 : 1); j <= k; j++) {
+          i = j % 10
+          printf "  - %s: %s\n", (ec[i] > 1 ? ef[i] "-" el[i] " (x" ec[i] ")" : ef[i]), cut(et[i])
+        }
+      }
     ' "$raw")
     failsec="$failsec- exit $code: \`$flat\`$range
 $excerpt
@@ -134,9 +145,6 @@ lines=$(wc -l <"$raw" | tr -d ' ')
       }
     }
   ' "$raw"
-  printf '\n## Tail\n~~~~\n'
-  tail -n 20 "$raw"
-  printf '~~~~\n'
 } >"$summary"
 
 echo "wrote $raw: $lines lines; summary $summary; $failed of $# commands failed"
