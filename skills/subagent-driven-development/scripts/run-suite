@@ -27,7 +27,9 @@ root=$(git rev-parse --show-toplevel 2>/dev/null) || { echo "not in a git reposi
 failed=0
 commands=
 for cmd in "$@"; do
-  printf '### $ %s\n' "$cmd" >>"$raw"
+  # One marker line per command, so a multi-line command is not read as output.
+  flat=${cmd//$'\n'/ }
+  printf '### $ %s\n' "$flat" >>"$raw"
   # A failing command must not abort the loop, so capture its status here.
   if (cd "$root" && bash -c "$cmd") >>"$raw" 2>&1; then
     code=0
@@ -37,7 +39,7 @@ for cmd in "$@"; do
   # Keep the marker on its own line when output lacks a final newline.
   [ -z "$(tail -c1 "$raw")" ] || echo >>"$raw"
   printf '### exit %s\n' "$code" >>"$raw"
-  commands="$commands- exit $code: \`$cmd\`
+  commands="$commands- exit $code: \`$flat\`
 "
 done
 
@@ -46,40 +48,42 @@ lines=$(wc -l <"$raw" | tr -d ' ')
 {
   printf '# Suite summary\n\n## Commands\n%s\n' "$commands"
   printf 'Raw output: %s, %s lines.\n\n## Flags\n' "$raw" "$lines"
-  # One entry per distinct flagged line, tagged with every class it matched.
-  # Lines from failing commands come first, then warnings, then skips, then
-  # error or fail words in passing commands (usually test names or totals),
-  # so a cap drops the least useful lines.
-  awk '
-    function rank(e) {
-      if (code[ecmd[e]] != 0) return 1
-      if (etags[e] ~ /warning|deprecat/) return 2
-      if (etags[e] ~ /skip/) return 3
-      return 4
+  # Per class, each distinct flagged line once, error and fail first. LC_ALL=C
+  # gives every awk byte semantics, so cuts and the UTF-8 trim behave alike.
+  LC_ALL=C awk '
+    function cut(s) {
+      if (length(s) <= W) return s
+      s = substr(s, 1, W)
+      sub(/[\200-\277]+$/, "", s); sub(/[\300-\377]$/, "", s)
+      return s "..."
     }
-    BEGIN { n = split("warning deprecat error fail skip", cls, " "); MAX = 50; W = 160 }
-    /^### \$ / { cmd++; next }
-    /^### exit / { code[cmd] = $3; next }
+    BEGIN { n = split("error fail warning deprecat skip", cls, " "); MAXD = 20; MAXL = 5; W = 160 }
+    /^### \$ / || /^### exit / { next }
     {
-      low = tolower($0); tags = ""
-      for (i = 1; i <= n; i++)
-        if (index(low, cls[i])) { count[i]++; tags = tags (tags == "" ? "" : ", ") cls[i] }
-      if (tags == "") next
-      t = $0; sub(/^[ \t]+/, "", t)
-      if (length(t) > W) t = substr(t, 1, W) "..."
-      k = cmd SUBSEP t
-      if (!(k in pos)) { pos[k] = ++ne; ecmd[ne] = cmd; etags[ne] = tags; etxt[ne] = t; eline[ne] = NR }
-      erep[pos[k]]++
+      t = $0
+      gsub(/\033\[[0-9;]*[A-Za-z]/, "", t); gsub(/\r/, "", t); sub(/^[ \t]+/, "", t)
+      low = tolower(t)
+      for (i = 1; i <= n; i++) {
+        if (index(low, cls[i]) == 0) continue
+        count[i]++
+        k = i SUBSEP t
+        if (!(k in pos)) { pos[k] = ++nd[i]; if (nd[i] <= MAXD) txt[i, nd[i]] = cut(t) }
+        p = pos[k]
+        if (++rep[i, p] <= MAXL) at[i, p] = at[i, p] (rep[i, p] > 1 ? ", " : "") NR
+      }
     }
     END {
-      for (i = 1; i <= n; i++) s = s (i > 1 ? ", " : "") cls[i] ": " (count[i] + 0)
-      print "- " s
-      for (r = 1; r <= 4; r++)
-        for (e = 1; e <= ne; e++) {
-          if (rank(e) != r || ++shown > MAX) continue
-          printf "- line %d%s [%s]%s: %s\n", eline[e], (erep[e] > 1 ? " (x" erep[e] ")" : ""), etags[e], (code[ecmd[e]] != 0 ? " exit " code[ecmd[e]] : ""), etxt[e]
+      for (i = 1; i <= n; i++) {
+        if (count[i] == 0) { printf "- %s: 0\n", cls[i]; continue }
+        printf "- %s: %d %s, %d distinct\n", cls[i], count[i], (count[i] == 1 ? "line" : "lines"), nd[i]
+        m = (nd[i] < MAXD ? nd[i] : MAXD)
+        for (j = 1; j <= m; j++) {
+          if (rep[i, j] == 1) { printf "  - line %s: %s\n", at[i, j], txt[i, j]; continue }
+          more = (rep[i, j] > MAXL ? " and " (rep[i, j] - MAXL) " more" : "")
+          printf "  - lines %s%s (x%d): %s\n", at[i, j], more, rep[i, j], txt[i, j]
         }
-      if (shown > MAX) printf "- and %d more distinct lines\n", shown - MAX
+        if (nd[i] > MAXD) printf "  - and %d more distinct\n", nd[i] - MAXD
+      }
     }
   ' "$raw"
   printf '\n## Tail\n~~~~\n'

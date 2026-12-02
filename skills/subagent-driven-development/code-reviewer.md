@@ -82,14 +82,15 @@ Subagent (general-purpose):
     [UPHELD_REBUTTALS]
     [end UPHELD_REBUTTALS]
 
-    Do not re-run the suite. The summary lists each distinct flagged line
-    once with its text and classes, lines from failing commands first:
-    judge flags from it, and open [SUITE_RAW_FILE] only for
-    context around a flag you cannot judge from its line, with the Read
-    tool's offset and limit. Run one focused test only
-    when the code raises a specific doubt no existing run answers. Failures
-    or noise in the suite output are findings unless the known pre-existing
-    failures above list them.
+    Do not re-run the suite. The summary lists, per flag class, each
+    distinct flagged line with its text and line numbers: judge flags from
+    it. Open [SUITE_RAW_FILE] only for context around a flag you cannot
+    judge from its line, with the Read tool's offset and limit, and when a
+    class reports more distinct lines than it lists, search the raw file
+    for that class's word before treating the suite as clean. Run one
+    focused test only when the code raises a specific doubt no existing run
+    answers. Failures or noise in the suite output are findings unless the
+    known pre-existing failures above list them.
 
     A check that needs scratch files makes a directory with
     `D=$(mktemp -d)` and leaves it in place, or removes it as

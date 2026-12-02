@@ -48,40 +48,62 @@ bash "$SCRIPTS/run-suite" "$d/x.log" true >/dev/null 2>&1
 assert_eq summary_path_without_txt yes "$([ -f "$d/x.log-summary.md" ] && echo yes)"
 
 flags_of() { printf '%s\n' "$sum" | awk '/^## Flags/{p=1;next} /^## /{p=0} p && NF'; }
+# Print one class's block (its header line and entries) from the Flags section.
+class_of() { flags_of | awk -v c="- $1:" 'index($0, c) == 1 {p=1; print; next} /^- /{p=0} p'; }
 
 run_suite "printf 'Warning: a\nDeprecationWarning: b\n1 skipped\nerror-free\n'"
-assert_eq flags_listed_once_with_classes '- warning: 2, deprecat: 1, error: 1, fail: 0, skip: 1
-- line 2 [warning]: Warning: a
-- line 3 [warning, deprecat]: DeprecationWarning: b
-- line 4 [skip]: 1 skipped
-- line 5 [error]: error-free' "$(flags_of)"
+assert_eq flags_per_class_with_text '- error: 1 line, 1 distinct
+  - line 5: error-free
+- fail: 0
+- warning: 2 lines, 2 distinct
+  - line 2: Warning: a
+  - line 3: DeprecationWarning: b
+- deprecat: 1 line, 1 distinct
+  - line 3: DeprecationWarning: b
+- skip: 1 line, 1 distinct
+  - line 4: 1 skipped' "$(flags_of)"
 assert_contains summary_headings '# Suite summary
 
 ## Commands' "$sum"
 assert_contains summary_raw_line "Raw output: $raw, 6 lines." "$sum"
 
 run_suite "printf 'DeprecationWarning: x\nDeprecationWarning: x\nDeprecationWarning: x\n   Warning: y\n'"
-assert_eq repeated_flags_merged '- warning: 4, deprecat: 3, error: 0, fail: 0, skip: 0
-- line 2 (x3) [warning, deprecat]: DeprecationWarning: x
-- line 5 [warning]: Warning: y' "$(flags_of)"
+assert_eq repeated_flags_merged_with_line_numbers '- warning: 4 lines, 2 distinct
+  - lines 2, 3, 4 (x3): DeprecationWarning: x
+  - line 5: Warning: y' "$(class_of warning)"
 
-run_suite "printf 'ok - test_fail_case\nWarning: w\n'" "echo 'Found 1 error.'; exit 1"
-assert_eq failing_command_lines_first '- warning: 1, deprecat: 0, error: 1, fail: 1, skip: 0
-- line 6 [error] exit 1: Found 1 error.
-- line 3 [warning]: Warning: w
-- line 2 [fail]: ok - test_fail_case' "$(flags_of)"
+run_suite 'i=1; while [ $i -le 8 ]; do echo "DeprecationWarning: x"; i=$((i+1)); done'
+assert_contains repeat_line_numbers_capped_at_5 "  - lines 2, 3, 4, 5, 6 and 3 more (x8): DeprecationWarning: x" "$sum"
 
 run_suite 'i=1; while [ $i -le 60 ]; do echo "warning $i"; i=$((i+1)); done'
-assert_contains distinct_flags_capped_at_50 "- line 51 [warning]: warning 50
-- and 10 more distinct lines" "$sum"
-assert_not_contains distinct_flags_cap_drops_rest "warning 51" "$(flags_of)"
+assert_contains distinct_flags_capped_at_20 "- warning: 60 lines, 60 distinct" "$sum"
+assert_contains distinct_flags_capped_last_shown "  - line 21: warning 20
+  - and 40 more distinct" "$sum"
 
-run_suite 'i=1; while [ $i -le 60 ]; do echo "warning $i"; i=$((i+1)); done' "echo 'boom error'; exit 2"
-assert_contains failure_survives_cap "- line 64 [error] exit 2: boom error" "$(flags_of)"
+run_suite 'i=1; while [ $i -le 60 ]; do echo "DeprecationWarning: call $i"; i=$((i+1)); done; echo "ERROR: connection refused"'
+assert_contains errors_keep_own_slots "- error: 1 line, 1 distinct
+  - line 62: ERROR: connection refused" "$(flags_of)"
 
 long=$(printf 'x%.0s' $(seq 1 200))
 run_suite "echo 'warning $long'"
-assert_contains long_flag_text_truncated "- line 2 [warning]: warning $(printf 'x%.0s' $(seq 1 152))..." "$sum"
+assert_contains long_flag_text_truncated "  - line 2: warning $(printf 'x%.0s' $(seq 1 152))..." "$sum"
+
+run_suite "echo 'FAILED $long-a'; echo 'FAILED $long-b'"
+assert_contains long_lines_not_merged_by_prefix "- fail: 2 lines, 2 distinct" "$sum"
+
+run_suite "echo 'warnings $(printf 'é%.0s' $(seq 1 100))'"
+# macOS iconv fails writing to /dev/null, so convert into a file.
+iconv -f UTF-8 -t UTF-8 <"$summary" >"$PWD/utf8-check.txt" 2>/dev/null
+assert_status utf8_cut_on_character_boundary 0 "$?"
+
+run_suite "printf '\033[33mwarning\033[0m: colored\r\n'"
+assert_eq ansi_and_cr_stripped '- warning: 1 line, 1 distinct
+  - line 2: warning: colored' "$(class_of warning)"
+
+run_suite 'true &&
+  echo done || echo "tests failed"'
+assert_contains multiline_command_not_flagged "- fail: 0" "$sum"
+assert_contains multiline_command_one_marker_line '### $ true &&   echo done || echo "tests failed"' "$rawc"
 
 run_suite 'i=1; while [ $i -le 30 ]; do echo "line $i"; i=$((i+1)); done'
 tailblock=$(printf '%s\n' "$sum" | awk '/^## Tail/{p=1;next} p')
