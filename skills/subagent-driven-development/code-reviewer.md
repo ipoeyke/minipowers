@@ -82,11 +82,21 @@ Subagent (general-purpose):
     [UPHELD_REBUTTALS]
     [end UPHELD_REBUTTALS]
 
-    Do not re-run the suite. Before reporting suite noise or failures,
-    open [SUITE_RAW_FILE] at every flagged line. Run one focused test only
-    when the code raises a specific doubt no existing run answers. Failures
-    or noise in the suite output are findings unless the known pre-existing
-    failures above list them.
+    Do not re-run the suite. Read the summary's Failing commands section
+    first: the last ten output lines of each command that exited non-zero,
+    where runners print their failures whatever words they use. Then the
+    summary lists, per flag class, each
+    distinct flagged line with its text and line numbers: judge flags from
+    it. Open [SUITE_RAW_FILE] only for context around a flag you cannot
+    judge from its line, with the Read tool's offset and limit, and when a
+    class reports more distinct lines than it lists, search the raw file
+    for that class's word before treating the suite as clean. An
+    `ignored` count is lines from commands that exited 0 whose every match
+    sits inside an identifier or path, a zero count, or a count on a
+    `<N> passed` totals line; search the raw file for that class's word if
+    a count looks out of proportion to the run. Run one focused test only when the code raises a specific doubt no existing run
+    answers. Failures or noise in the suite output are findings unless the
+    known pre-existing failures above list them.
 
     A check that needs scratch files makes a directory with
     `D=$(mktemp -d)` and leaves it in place, or removes it as
