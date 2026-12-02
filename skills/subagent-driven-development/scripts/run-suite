@@ -46,22 +46,34 @@ lines=$(wc -l <"$raw" | tr -d ' ')
 {
   printf '# Suite summary\n\n## Commands\n%s\n' "$commands"
   printf 'Raw output: %s, %s lines.\n\n## Flags\n' "$raw" "$lines"
+  # Each class lists its distinct flagged lines with their text, so a
+  # reviewer can judge flags without opening the raw output.
   awk '
-    BEGIN { n = split("warning deprecat error fail skip", cls, " ") }
+    BEGIN { n = split("warning deprecat error fail skip", cls, " "); MAXD = 20; W = 160 }
     /^### \$ / || /^### exit / { next }
     {
-      line = tolower($0)
+      low = tolower($0)
+      t = $0; sub(/^[ \t]+/, "", t)
+      if (length(t) > W) t = substr(t, 1, W) "..."
       for (i = 1; i <= n; i++) {
-        if (index(line, cls[i]) == 0) continue
+        if (index(low, cls[i]) == 0) continue
         count[i]++
-        if (count[i] <= 50) list[i] = list[i] (count[i] > 1 ? ", " : "") NR
+        k = i SUBSEP t
+        if (!(k in pos)) {
+          pos[k] = ++nd[i]
+          if (nd[i] <= MAXD) { txt[i, nd[i]] = t; first[i, nd[i]] = NR }
+        }
+        rep[i, pos[k]]++
       }
     }
     END {
       for (i = 1; i <= n; i++) {
         if (count[i] == 0) { printf "- %s: 0\n", cls[i]; continue }
-        more = count[i] > 50 ? " and " (count[i] - 50) " more" : ""
-        printf "- %s: %d (lines %s%s)\n", cls[i], count[i], list[i], more
+        printf "- %s: %d %s, %d distinct\n", cls[i], count[i], (count[i] == 1 ? "line" : "lines"), nd[i]
+        m = nd[i] < MAXD ? nd[i] : MAXD
+        for (j = 1; j <= m; j++)
+          printf "  - line %d%s: %s\n", first[i, j], (rep[i, j] > 1 ? " (x" rep[i, j] ")" : ""), txt[i, j]
+        if (nd[i] > MAXD) printf "  - and %d more distinct\n", nd[i] - MAXD
       }
     }
   ' "$raw"

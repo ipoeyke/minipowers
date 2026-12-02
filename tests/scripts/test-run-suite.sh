@@ -49,19 +49,35 @@ assert_eq summary_path_without_txt yes "$([ -f "$d/x.log-summary.md" ] && echo y
 
 run_suite "printf 'Warning: a\nDeprecationWarning: b\n1 skipped\nerror-free\n'"
 flags=$(printf '%s\n' "$sum" | awk '/^## Flags/{p=1;next} /^## /{p=0} p && NF')
-assert_eq flags_counted_with_line_numbers '- warning: 2 (lines 2, 3)
-- deprecat: 1 (lines 3)
-- error: 1 (lines 5)
+assert_eq flags_shown_with_text '- warning: 2 lines, 2 distinct
+  - line 2: Warning: a
+  - line 3: DeprecationWarning: b
+- deprecat: 1 line, 1 distinct
+  - line 3: DeprecationWarning: b
+- error: 1 line, 1 distinct
+  - line 5: error-free
 - fail: 0
-- skip: 1 (lines 4)' "$flags"
+- skip: 1 line, 1 distinct
+  - line 4: 1 skipped' "$flags"
 assert_contains summary_headings '# Suite summary
 
 ## Commands' "$sum"
 assert_contains summary_raw_line "Raw output: $raw, 6 lines." "$sum"
 
+run_suite "printf 'DeprecationWarning: x\nDeprecationWarning: x\nDeprecationWarning: x\n   Warning: y\n'"
+flags=$(printf '%s\n' "$sum" | awk '/^## Flags/{p=1;next} /^## /{p=0} p && /^- warning|^  - /' | sed -n '1,3p')
+assert_eq repeated_flags_merged '- warning: 4 lines, 2 distinct
+  - line 2 (x3): DeprecationWarning: x
+  - line 5: Warning: y' "$flags"
+
 run_suite 'i=1; while [ $i -le 60 ]; do echo "warning $i"; i=$((i+1)); done'
-expected=$(i=2; s=""; while [ $i -le 51 ]; do s="$s${s:+, }$i"; i=$((i+1)); done; echo "$s")
-assert_contains flag_line_numbers_capped_at_50 "- warning: 60 (lines $expected and 10 more)" "$sum"
+assert_contains distinct_flags_capped_at_20 "- warning: 60 lines, 60 distinct" "$sum"
+assert_contains distinct_flags_capped_last_shown "  - line 21: warning 20
+  - and 40 more distinct" "$sum"
+
+long=$(printf 'x%.0s' $(seq 1 200))
+run_suite "echo 'warning $long'"
+assert_contains long_flag_text_truncated "  - line 2: warning $(printf 'x%.0s' $(seq 1 152))..." "$sum"
 
 run_suite 'i=1; while [ $i -le 30 ]; do echo "line $i"; i=$((i+1)); done'
 tailblock=$(printf '%s\n' "$sum" | awk '/^## Tail/{p=1;next} p')
