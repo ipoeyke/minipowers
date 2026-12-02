@@ -74,7 +74,7 @@ dispatch: `implementer-prompt.md`, `task-reviewer-prompt.md`,
 - `task-brief` writes the plan's Global Constraints and one task's text
   into a brief file.
 - `review-package` writes a review file for a commit range: provenance
-  leak candidates, commit list, stat, and the diff with wide context.
+  leak candidates, commit list, stat, and the diff.
 - `run-suite` runs the full suite's commands and writes the raw output plus a
   mechanical summary.
 - `render-prompt` fills a template's prompt block into a workspace file.
