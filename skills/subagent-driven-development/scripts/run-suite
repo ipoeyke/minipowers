@@ -24,9 +24,22 @@ summary=${raw%.txt}-summary.md
 root=$(git rev-parse --show-toplevel 2>/dev/null) || { echo "not in a git repository" >&2; exit 2; }
 : >"$raw"
 
+# Shared by both awk programs: strip ANSI codes and CRs, cut at 160 bytes
+# back to a UTF-8 boundary. Run under LC_ALL=C so every awk counts bytes.
+text_fns='
+  function clean(s) { gsub(/\033\[[0-9;]*[A-Za-z]/, "", s); gsub(/\r/, "", s); return s }
+  function cut(s) {
+    if (length(s) <= 160) return s
+    s = substr(s, 1, 160)
+    sub(/[\200-\277]+$/, "", s); sub(/[\300-\377]$/, "", s)
+    return s "..."
+  }
+'
+
 failed=0
 commands=
 failing=
+failsec=
 for cmd in "$@"; do
   start=$(($(wc -l <"$raw") + 1))
   # One marker line per command, so a multi-line command is not read as output.
@@ -41,8 +54,21 @@ for cmd in "$@"; do
   # Keep the marker on its own line when output lacks a final newline.
   [ -z "$(tail -c1 "$raw")" ] || echo >>"$raw"
   printf '### exit %s\n' "$code" >>"$raw"
-  # Line ranges of failing commands, kept here so output cannot fake them.
-  [ "$code" -eq 0 ] || failing="$failing $start:$(($(wc -l <"$raw")))"
+  if [ "$code" -ne 0 ]; then
+    # Line ranges of failing commands, kept here so output cannot fake them.
+    end=$(($(wc -l <"$raw")))
+    failing="$failing $start:$end"
+    a=$((start + 1)) b=$((end - 1))
+    range=; [ "$b" -lt "$a" ] || range=" (lines $a-$b)"
+    # The last 10 non-blank output lines, where runners print their failures.
+    excerpt=$(LC_ALL=C awk -v a="$a" -v b="$b" "$text_fns"'
+      NR >= a && NR <= b { t = clean($0); if (t !~ /^[ \t]*$/) buf[++k % 10] = "  - " NR ": " cut(t) }
+      END { if (!k) print "  - (no output)"; for (j = (k > 10 ? k - 9 : 1); j <= k; j++) print buf[j % 10] }
+    ' "$raw")
+    failsec="$failsec- exit $code: \`$flat\`$range
+$excerpt
+"
+  fi
   commands="$commands- exit $code: \`$flat\`
 "
 done
@@ -51,10 +77,11 @@ lines=$(wc -l <"$raw" | tr -d ' ')
 
 {
   printf '# Suite summary\n\n## Commands\n%s\n' "$commands"
-  printf 'Raw output: %s, %s lines.\n\n## Flags\n' "$raw" "$lines"
+  printf 'Raw output: %s, %s lines.\n\n## Failing commands\n%s\n## Flags\n' "$raw" "$lines" "${failsec:-- none
+}"
   # Per class, each distinct flagged line once, error and fail first. LC_ALL=C
   # gives every awk byte semantics, so cuts and the UTF-8 trim behave alike.
-  LC_ALL=C awk -v failing="$failing" '
+  LC_ALL=C awk -v failing="$failing" "$text_fns"'
     # In a passing command, a match inside an identifier or path, a zero
     # count, or a count on a "<N> passed" totals line is ignored, not listed.
     function ignored(low, w, totals,   s, off, p, a, b, L, tok, prev, next_) {
@@ -72,21 +99,15 @@ lines=$(wc -l <"$raw" | tr -d ' ')
       }
       return 1
     }
-    function cut(s) {
-      if (length(s) <= W) return s
-      s = substr(s, 1, W)
-      sub(/[\200-\277]+$/, "", s); sub(/[\300-\377]$/, "", s)
-      return s "..."
-    }
     BEGIN {
-      n = split("error fail warning deprecat skip", cls, " "); MAXD = 20; MAXL = 5; W = 160
+      n = split("error fail warning deprecat skip", cls, " "); MAXD = 20; MAXL = 5
       nr = split(failing, rng, " ")
       for (r = 1; r <= nr; r++) { split(rng[r], se, ":"); for (x = se[1]; x <= se[2]; x++) fl[x] = 1 }
     }
     /^### \$ / || /^### exit / { next }
     {
       t = $0
-      gsub(/\033\[[0-9;]*[A-Za-z]/, "", t); gsub(/\r/, "", t); sub(/^[ \t]+/, "", t)
+      t = clean(t); sub(/^[ \t]+/, "", t)
       low = tolower(t); totals = (low ~ /(^|[^0-9])[0-9]+ passed/)
       for (i = 1; i <= n; i++) {
         if (index(low, cls[i]) == 0) continue

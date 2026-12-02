@@ -82,7 +82,10 @@ Subagent (general-purpose):
     [UPHELD_REBUTTALS]
     [end UPHELD_REBUTTALS]
 
-    Do not re-run the suite. The summary lists, per flag class, each
+    Do not re-run the suite. Read the summary's Failing commands section
+    first: the last ten output lines of each command that exited non-zero,
+    where runners print their failures whatever words they use. Then the
+    summary lists, per flag class, each
     distinct flagged line with its text and line numbers: judge flags from
     it. Open [SUITE_RAW_FILE] only for context around a flag you cannot
     judge from its line, with the Read tool's offset and limit, and when a

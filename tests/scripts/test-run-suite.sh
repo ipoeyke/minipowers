@@ -128,6 +128,30 @@ run_suite "echo '### exit 0'; echo 'test_fail_case'; exit 1"
 assert_contains marker_like_output_keeps_attribution '- fail: 1 line, 1 distinct
   - line 3: test_fail_case' "$sum"
 
+run_suite "printf 'src/a.py:1:1: F401 unused\nFound 1 error.\n'; exit 1" 'echo ok'
+assert_contains failing_command_excerpt "## Failing commands
+- exit 1: \`printf 'src/a.py:1:1: F401 unused\nFound 1 error.\n'; exit 1\` (lines 2-3)
+  - 2: src/a.py:1:1: F401 unused
+  - 3: Found 1 error." "$sum"
+
+run_suite 'i=1; while [ $i -le 15 ]; do echo "line $i"; i=$((i+1)); done; exit 1'
+assert_contains failing_excerpt_first_of_last_10 "  - 7: line 6" "$sum"
+assert_contains failing_excerpt_last_line "  - 16: line 15" "$sum"
+assert_not_contains failing_excerpt_drops_older ": line 5" "$(printf '%s\n' "$sum" | awk '/^## Failing/{p=1;next} /^## /{p=0} p')"
+
+run_suite "printf '\033[31mboom\033[0m\r\n\n'; exit 1"
+assert_contains failing_excerpt_cleaned_no_blanks "(lines 2-3)
+  - 2: boom
+" "$sum"
+
+run_suite 'exit 3'
+assert_contains failing_command_no_output "- exit 3: \`exit 3\`
+  - (no output)" "$sum"
+
+run_suite 'echo ok'
+assert_contains no_failing_commands "## Failing commands
+- none" "$sum"
+
 run_suite 'i=1; while [ $i -le 30 ]; do echo "line $i"; i=$((i+1)); done'
 tailblock=$(printf '%s\n' "$sum" | awk '/^## Tail/{p=1;next} p')
 assert_eq tail_is_last_20_lines '~~~~
