@@ -155,7 +155,7 @@ Subagent (general-purpose):
     fragile behavior, a missed requirement, duplicated logic, swallowed
     errors, tests that assert nothing or cannot catch a bug. Polish and
     "coverage could be broader" are Minor. Something the brief mandates that this rubric calls
-    a defect is still Important, labeled plan-mandated - the human decides.
+    a defect is still Important, labeled plan-mandated - the controller decides.
 
     Report a defect class once: anchor it at one file:line and list, in
     the same finding, every other place in the diff where the same
