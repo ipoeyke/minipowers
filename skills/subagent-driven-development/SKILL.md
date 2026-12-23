@@ -116,9 +116,12 @@ intent, spec, and plan are already on the branch; this skill adds code.
 Before Task 1, scan the plan once for tasks that contradict each other or
 the Global Constraints, and for anything the plan mandates that the review
 rubric treats as a defect (a test that asserts nothing, a duplicated logic
-block). Present all findings as one batched question, each beside the plan
-text that mandates it, asking which governs. If the scan is clean, proceed
-without comment.
+block). Resolve a finding yourself when the spec settles it or the fix does
+not change what gets built (task order, duplicated tests, mismatched
+names): edit the task text in place (briefs omit Amendments), add an
+Amendments entry, commit `docs: amend plan - <what>`, and continue. Batch
+only the rest into one question with a recommendation per item. If the scan
+is clean, proceed without comment.
 
 ## Model Selection
 
@@ -273,7 +276,7 @@ later round of the same review series.
   the human with your recommendation per item; a finding ruled "fix"
   becomes a plain finding for the next fixer, the rest are dropped or
   amend the spec. Every ruling is a plan amendment. Plan-mandated defects
-  and conflicts with the plan's text are ask-user too.
+  and conflicts with the plan's text follow the Pre-Flight Plan Review rule.
 - **The spec itself is wrong:** decide it yourself if the fix restores the
   spec's stated intent. Ask the human (one batched question with a
   recommendation) when it changes a published default, a threshold, or an
