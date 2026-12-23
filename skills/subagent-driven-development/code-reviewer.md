@@ -204,7 +204,9 @@ Subagent (general-purpose):
       covers code with no behavior of its own (a stored field, a
       re-export, wiring). List them all in one Important finding. The fix
       for each is deletion when another test already covers the behavior,
-      otherwise the assertion it should make instead.
+      otherwise the assertion it should make instead. Include added tests
+      that catch only what another test catches (delete) or differ only in
+      values (merge into one parameterized test, keeping every case).
     - **Quality:** duplicated logic, unclear boundaries. A docstring longer
       than a summary line plus one short paragraph, or a comment over two
       lines, is Minor.

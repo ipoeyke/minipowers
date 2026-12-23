@@ -23,6 +23,11 @@ generated code are exempt with your human partner's sign-off.
 
 ## Red-Green-Refactor
 
+**Before RED, check existing tests.** If one already catches this break,
+write none. If one differs only in values, add a case to it (parameterized
+or table-driven). Write a separate test only when the setup, assertion, or
+failure mode differs.
+
 **RED — write one minimal failing test.** One behavior, clear name, real code
 (mocks only when unavoidable). If the name needs "and", split it.
 

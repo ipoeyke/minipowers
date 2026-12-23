@@ -59,7 +59,8 @@ Each task MUST pin down exactly:
   (currencies, kinds, statuses) as an enum, never a bare string or id
   prefix.
 - **Test intent**: what each test proves, the edge cases it covers, and
-  the expected red-phase failure.
+  the expected red-phase failure. Inputs that differ only in value are
+  cases of one test.
 - **Binding constraints**: thresholds, formats, and invariants copied
   verbatim from the spec.
 - **A reason for each non-obvious constraint**: one domain-terms clause,

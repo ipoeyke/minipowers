@@ -83,7 +83,8 @@ Subagent (general-purpose):
     re-run only the tests covering the amended code. Never run repo-wide
     autofix (`eslint . --fix`, repo-wide `prettier --write`); path-scoped
     only. Never edit an existing test to make it pass: if a test is wrong,
-    report it as a concern and leave it red.
+    report it as a concern and leave it red. Adding a case to an existing
+    test is allowed.
 
     A check that needs scratch files makes a directory with
     `D=$(mktemp -d)` and leaves it in place, or removes it as
