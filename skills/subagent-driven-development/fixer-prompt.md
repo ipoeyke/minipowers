@@ -74,8 +74,8 @@ Subagent (general-purpose):
       the requirements need a path, leave it and report the finding
       unresolved with the question.
     - Test files are read-only in a fix round; a hook denies edits to them.
-      Never work around it. A finding that says a test itself is wrong, or
-      that needs a new reproducing test, gets the test change described
+      Never work around it. A finding that says a test itself is wrong or
+      redundant, or that needs a new reproducing test, gets the test change described
       in [REPORT_FILE] (file, test name, assertion), marked "test change
       pending"; the controller applies it outside the round. Any other
       failing test is reported unresolved as a blocker.
